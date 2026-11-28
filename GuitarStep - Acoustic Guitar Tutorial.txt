@@ -1,0 +1,3405 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GuitarStep — Самоучитель игры на гитаре по песням</title>
+  <!-- Подключение шрифтов Inter и JetBrains Mono для чёткого выравнивания аккордов -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS для адаптивной вёрстки -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#121214',
+              card: '#1c1c21',
+              elevated: '#24242b',
+              border: '#2d2d36',
+              amber: '#e8a849',
+              gold: '#f5c36c',
+              muted: '#9b9ba8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #121214;
+      color: #f3f3f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* Тёплое студийное фоновое свечение */
+    .studio-glow {
+      background-image:
+        radial-gradient(ellipse 60% 35% at 50% -10%, rgba(232, 168, 73, 0.12), transparent),
+        radial-gradient(ellipse 40% 30% at 90% 10%, rgba(245, 195, 108, 0.05), transparent);
+    }
+
+    /* Кастомный скроллбар */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121214;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e2e38;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #e8a849;
+    }
+
+    /* Точное выравнивание аккорда над конкретным слогом */
+    .lyric-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      row-gap: 0.65rem;
+      margin-bottom: 0.9rem;
+      line-height: 1.4;
+    }
+    .lyric-seg {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+    }
+    .lyric-chord-slot {
+      min-height: 1.85rem;
+      display: flex;
+      align-items: flex-end;
+      padding-bottom: 0.18rem;
+      padding-right: 0.35rem;
+    }
+    .lyric-text {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.96rem;
+      color: #e8e8ee;
+      white-space: pre-wrap;
+      letter-spacing: -0.01em;
+    }
+    @media (max-width: 640px) {
+      .lyric-text {
+        font-size: 0.87rem;
+      }
+    }
+
+    /* Кнопка аккорда над текстом */
+    .chord-pill-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.14rem 0.48rem;
+      border-radius: 0.45rem;
+      background: rgba(232, 168, 73, 0.14);
+      border: 1px solid rgba(232, 168, 73, 0.38);
+      color: #f5c36c;
+      font-weight: 700;
+      font-size: 0.78rem;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .chord-pill-inline:hover,
+    .chord-pill-inline.active-chord-pill {
+      background: #e8a849;
+      color: #121214;
+      border-color: #f5c36c;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(232, 168, 73, 0.28);
+    }
+    .chord-pill-inline .ru-sub {
+      font-weight: 500;
+      font-size: 0.7rem;
+      opacity: 0.88;
+    }
+
+    /* Пульсация долей метронома */
+    .beat-dot {
+      transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+    }
+    .beat-dot.active-accent {
+      background-color: #f5c36c;
+      transform: scale(1.35);
+      box-shadow: 0 0 12px rgba(245, 195, 108, 0.85);
+    }
+    .beat-dot.active-regular {
+      background-color: #4ade80;
+      transform: scale(1.25);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
+    }
+
+    /* Ползунки в янтарном стиле */
+    input[type="range"] {
+      accent-color: #e8a849;
+    }
+
+    /* Анимация появления */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+
+    /* Интерактивные зоны струн на SVG */
+    .svg-string-hit {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .svg-string-hit:hover {
+      opacity: 0.22 !important;
+    }
+  </style>
+</head>
+<body class="studio-glow min-h-screen flex flex-col">
+
+  <!-- ВЕРХНЯЯ НАВИГАЦИОННАЯ ПАНЕЛЬ -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#121214]/90 border-b border-studio-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Логотип -->
+      <div class="flex items-center justify-between">
+        <button id="logoBtn" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#e8a849] to-[#b87320] flex items-center justify-center shadow-lg shadow-amber-900/30 group-hover:scale-105 transition-transform">
+            <!-- Иконка гитары (SVG) -->
+            <svg class="w-6 h-6 text-[#121214]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.9 12.1a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z"/>
+              <path d="M14.5 9.5 21 3"/>
+              <path d="m18 2 4 4"/>
+              <path d="M8.5 10.5c-2.8-1-5.5 1.2-5.5 4.2 0 3.2 2.9 6.3 6.3 6.3 3 0 5.2-2.7 4.2-5.5"/>
+              <path d="M12.5 11.5 15 9"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-lg font-extrabold tracking-tight text-white leading-tight">
+              Guitar<span class="text-studio-amber">Step</span>
+            </div>
+            <div class="text-xs text-studio-muted">Самоучитель игры на гитаре по песням</div>
+          </div>
+        </button>
+
+        <!-- Индикатор прогресса на мобильном -->
+        <div id="mobileProgressBadge" class="md:hidden px-3 py-1.5 rounded-full bg-studio-card border border-studio-border text-xs font-semibold text-studio-gold">
+          0 / 8 песен
+        </div>
+      </div>
+
+      <!-- Главные вкладки навигации -->
+      <nav class="flex items-center gap-1.5 bg-studio-card p-1 rounded-xl border border-studio-border overflow-x-auto">
+        <button data-tab="songs" class="nav-tab flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center justify-center gap-2">
+          <span>🎸</span>
+          <span>Путь по песням</span>
+        </button>
+        <button data-tab="chords" class="nav-tab flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center justify-center gap-2">
+          <span>🎼</span>
+          <span>Словарь и гриф</span>
+        </button>
+        <button data-tab="trainer" class="nav-tab flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center justify-center gap-2">
+          <span>🧠</span>
+          <span>Шпаргалка и тренажёр</span>
+        </button>
+      </nav>
+
+      <!-- Прогресс на десктопе -->
+      <div class="hidden md:flex items-center gap-3">
+        <div class="text-right">
+          <div class="text-[11px] uppercase tracking-wider text-studio-muted font-semibold">Твой прогресс</div>
+          <div id="desktopProgressText" class="text-xs font-bold text-studio-gold">0 из 8 песен изучено</div>
+        </div>
+        <div class="w-24 h-2 rounded-full bg-studio-elevated overflow-hidden border border-studio-border">
+          <div id="desktopProgressBar" class="h-full bg-gradient-to-r from-[#e8a849] to-[#4ade80] transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНОЙ КОНТЕЙНЕР СТРАНИЦЫ -->
+  <main id="appRoot" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24">
+    <!-- Содержимое рендерится динамически из JS -->
+  </main>
+
+  <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST) ВМЕСТО ALERT -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ ИНСПЕКТОРА АККОРДА (ТОЛЬКО В ЭКРАНЕ ПЕСНИ НА МАЛЫХ ЭКРАНАХ) -->
+  <div id="mobileChordDrawer" class="lg:hidden fixed inset-x-0 bottom-0 z-50 transform translate-y-full transition-transform duration-300 pointer-events-none">
+    <div class="max-w-lg mx-auto px-3 pb-3 pointer-events-auto">
+      <div id="mobileChordDrawerContent" class="bg-[#1c1c21]/98 backdrop-blur-xl border border-[#e8a849]/50 rounded-2xl shadow-2xl shadow-black/80 p-4 max-h-[82vh] overflow-y-auto">
+      </div>
+    </div>
+  </div>
+
+  <!-- ПОДВАЛ -->
+  <footer class="border-t border-studio-border bg-[#121214]/80 py-5 text-center text-xs text-studio-muted">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>GuitarStep — обучение акустической гитаре шаг за шагом</span>
+      <span>Совет: нажимай на любой аккорд в тексте песни, чтобы увидеть схему грифа и услышать его звучание</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. БАЗА ДАННЫХ АККОРДОВ (СТРОГО ПРОВЕРЕННЫЕ АППЛИКАТУРЫ И ДВОЙНЫЕ НАЗВАНИЯ)
+    // Струны в массивах идут слева направо: [6-E, 5-A, 4-D, 3-G, 2-B, 1-e]
+    // -1 = не играть (X), 0 = открытая струна (O), 1..12 = номер лада
+    // =========================================================================
+    const OPEN_STRINGS = [
+      { num: 6, label: '6-E', note: 'E', ru: 'Ми (бас)', freq: 82.41 },
+      { num: 5, label: '5-A', note: 'A', ru: 'Ля',       freq: 110.00 },
+      { num: 4, label: '4-D', note: 'D', ru: 'Ре',       freq: 146.83 },
+      { num: 3, label: '3-G', note: 'G', ru: 'Соль',     freq: 196.00 },
+      { num: 2, label: '2-B', note: 'B', ru: 'Си',       freq: 246.94 },
+      { num: 1, label: '1-e', note: 'e', ru: 'Ми (тонк.)', freq: 329.63 }
+    ];
+
+    const NOTE_NAMES_CHROMATIC = [
+      { en: 'C',  ru: 'До' },
+      { en: 'C#', ru: 'До-диез' },
+      { en: 'D',  ru: 'Ре' },
+      { en: 'D#', ru: 'Ре-диез' },
+      { en: 'E',  ru: 'Ми' },
+      { en: 'F',  ru: 'Фа' },
+      { en: 'F#', ru: 'Фа-диез' },
+      { en: 'G',  ru: 'Соль' },
+      { en: 'G#', ru: 'Соль-диез' },
+      { en: 'A',  ru: 'Ля' },
+      { en: 'Bb', ru: 'Си-бемоль' },
+      { en: 'B',  ru: 'Си' }
+    ];
+    // Индексы открытых струн в хроматической шкале (E, A, D, G, B, E)
+    const OPEN_STRING_SEMITONES = [4, 9, 2, 7, 11, 4];
+
+    function getNoteAt(stringIdx, fret) {
+      if (fret < 0) return { en: '×', ru: 'Глушить' };
+      const semi = (OPEN_STRING_SEMITONES[stringIdx] + fret) % 12;
+      return NOTE_NAMES_CHROMATIC[semi];
+    }
+
+    const CHORDS = {
+      Em: {
+        id: 'Em',
+        symbol: 'Em',
+        ru: 'Ми минор',
+        ruShort: 'Ми минор',
+        frets: [0, 2, 2, 0, 0, 0],
+        fingers: [0, 2, 3, 0, 0, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Очень лёгкий',
+        mood: 'Глубокий, лиричный',
+        notes: 'E (Ми) · G (Соль) · B (Си)',
+        instructions: [
+          '2-й палец (средний): 5-я струна, 2-й лад',
+          '3-й палец (безымянный): 4-я струна, 2-й лад',
+          'Остальные струны (6, 3, 2, 1) звучат открытыми — играй по всем 6 струнам!'
+        ]
+      },
+      E: {
+        id: 'E',
+        symbol: 'E',
+        ru: 'Ми мажор',
+        ruShort: 'Ми мажор',
+        frets: [0, 2, 2, 1, 0, 0],
+        fingers: [0, 2, 3, 1, 0, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Лёгкий',
+        mood: 'Мощный, яркий',
+        notes: 'E (Ми) · G# (Соль-диез) · B (Си)',
+        instructions: [
+          '1-й палец (указательный): 3-я струна, 1-й лад',
+          '2-й палец (средний): 5-я струна, 2-й лад',
+          '3-й палец (безымянный): 4-я струна, 2-й лад',
+          'Струны 6, 2 и 1 — открытые. Это тот же Em плюс один указательный палец.'
+        ]
+      },
+      Am: {
+        id: 'Am',
+        symbol: 'Am',
+        ru: 'Ля минор',
+        ruShort: 'Ля минор',
+        frets: [-1, 0, 2, 2, 1, 0],
+        fingers: [0, 0, 2, 3, 1, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Лёгкий',
+        mood: 'Мягкий, задумчивый',
+        notes: 'A (Ля) · C (До) · E (Ми)',
+        instructions: [
+          '1-й палец (указательный): 2-я струна, 1-й лад',
+          '2-й палец (средний): 4-я струна, 2-й лад',
+          '3-й палец (безымянный): 3-я струна, 2-й лад',
+          '6-ю струну не играй (×). Начинай удар с 5-й открытой басовой струны A.'
+        ]
+      },
+      A: {
+        id: 'A',
+        symbol: 'A',
+        ru: 'Ля мажор',
+        ruShort: 'Ля мажор',
+        frets: [-1, 0, 2, 2, 2, 0],
+        fingers: [0, 0, 1, 2, 3, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Лёгкий',
+        mood: 'Светлый, энергичный',
+        notes: 'A (Ля) · C# (До-диез) · E (Ми)',
+        instructions: [
+          '1-й палец (указательный): 4-я струна, 2-й лад',
+          '2-й палец (средний): 3-я струна, 2-й лад',
+          '3-й палец (безымянный): 2-я струна, 2-й лад',
+          'Все три пальца тесно стоят на 2-м ладу. 6-ю струну глушим, 5-я и 1-я открытые.'
+        ]
+      },
+      C: {
+        id: 'C',
+        symbol: 'C',
+        ru: 'До мажор',
+        ruShort: 'До мажор',
+        frets: [-1, 3, 2, 0, 1, 0],
+        fingers: [0, 3, 2, 0, 1, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Базовый',
+        mood: 'Светлый, чистый',
+        notes: 'C (До) · E (Ми) · G (Соль)',
+        instructions: [
+          '1-й палец (указательный): 2-я струна, 1-й лад',
+          '2-й палец (средний): 4-я струна, 2-й лад',
+          '3-й палец (безымянный): 5-я струна, 3-й лад',
+          '6-ю струну не трогай (×). Выгни пальцы аркой, чтобы 3-я и 1-я струны звенели чисто.'
+        ]
+      },
+      D: {
+        id: 'D',
+        symbol: 'D',
+        ru: 'Ре мажор',
+        ruShort: 'Ре мажор',
+        frets: [-1, -1, 0, 2, 3, 2],
+        fingers: [0, 0, 0, 1, 3, 2],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Базовый',
+        mood: 'Звонкий, солнечный',
+        notes: 'D (Ре) · F# (Фа-диез) · A (Ля)',
+        instructions: [
+          '1-й палец (указательный): 3-я струна, 2-й лад',
+          '2-й палец (средний): 1-я струна, 2-й лад',
+          '3-й палец (безымянный): 2-я струна, 3-й лад',
+          'Играй только по нижним четырём струнам (с 4-й открытой D). 6-ю и 5-ю не бей!'
+        ]
+      },
+      Dm: {
+        id: 'Dm',
+        symbol: 'Dm',
+        ru: 'Ре минор',
+        ruShort: 'Ре минор',
+        frets: [-1, -1, 0, 2, 3, 1],
+        fingers: [0, 0, 0, 2, 3, 1],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Базовый',
+        mood: 'Трогательный, драматичный',
+        notes: 'D (Ре) · F (Фа) · A (Ля)',
+        instructions: [
+          '1-й палец (указательный): 1-я струна, 1-й лад',
+          '2-й палец (средний): 3-я струна, 2-й лад',
+          '3-й палец (безымянный): 2-я струна, 3-й лад',
+          'Струны 6 и 5 не играем (×). Басовая нота — открытая 4-я струна D.'
+        ]
+      },
+      G: {
+        id: 'G',
+        symbol: 'G',
+        ru: 'Соль мажор',
+        ruShort: 'Соль мажор',
+        frets: [3, 2, 0, 0, 0, 3],
+        fingers: [2, 1, 0, 0, 0, 3],
+        startFret: 1,
+        barre: null,
+        categories: ['open'],
+        difficulty: 'Базовый',
+        mood: 'Открытый, величественный',
+        notes: 'G (Соль) · B (Си) · D (Ре)',
+        instructions: [
+          '1-й палец (указательный): 5-я струна, 2-й лад',
+          '2-й палец (средний): 6-я струна, 3-й лад',
+          '3-й палец (безымянный): 1-я струна, 3-й лад',
+          'Играем по всем 6 струнам! 4-я, 3-я и 2-я струны звучат открыто.'
+        ]
+      },
+      F: {
+        id: 'F',
+        symbol: 'F',
+        ru: 'Фа мажор',
+        ruShort: 'Фа мажор',
+        frets: [1, 3, 3, 2, 1, 1],
+        fingers: [1, 3, 4, 2, 1, 1],
+        startFret: 1,
+        barre: { fret: 1, fromIdx: 0, toIdx: 5 },
+        categories: ['barre'],
+        difficulty: 'Баррэ (средний)',
+        mood: 'Тёплый, плотный',
+        notes: 'F (Фа) · A (Ля) · C (До)',
+        instructions: [
+          '1-й палец (указательный): полное баррэ — прижми все 6 струн на 1-м ладу',
+          '2-й палец (средний): 3-я струна, 2-й лад',
+          '3-й палец (безымянный): 5-я струна, 3-й лад',
+          '4-й палец (мизинец): 4-я струна, 3-й лад',
+          'Совет новичку: слегка разверни указательный палец твёрдым боком к порожку — так легче прижать все струны.'
+        ]
+      },
+      Fmaj7: {
+        id: 'Fmaj7',
+        symbol: 'Fmaj7',
+        ru: 'Фа большой мажорный септаккорд (лёгкий Фа)',
+        ruShort: 'Фа лёгкий',
+        frets: [-1, -1, 3, 2, 1, 0],
+        fingers: [0, 0, 3, 2, 1, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open', 'seventh'],
+        difficulty: 'Лёгкая замена F',
+        mood: 'Мечтательный, воздушный',
+        notes: 'F (Фа) · A (Ля) · C (До) · E (Ми)',
+        instructions: [
+          '1-й палец (указательный): 2-я струна, 1-й лад',
+          '2-й палец (средний): 3-я струна, 2-й лад',
+          '3-й палец (безымянный): 4-я струна, 3-й лад',
+          '1-я струна открытая! 6-ю и 5-ю не играй. Идеально заменяет сложный F, пока рука привыкает к баррэ.'
+        ]
+      },
+      B7: {
+        id: 'B7',
+        symbol: 'B7',
+        ru: 'Си септаккорд',
+        ruShort: 'Си7',
+        frets: [-1, 2, 1, 2, 0, 2],
+        fingers: [0, 2, 1, 3, 0, 4],
+        startFret: 1,
+        barre: null,
+        categories: ['open', 'seventh'],
+        difficulty: 'Средний (открытый)',
+        mood: 'Блюзовый, выразительный',
+        notes: 'B (Си) · D# (Ре-диез) · F# (Фа-диез) · A (Ля)',
+        instructions: [
+          '1-й палец (указательный): 4-я струна, 1-й лад',
+          '2-й палец (средний): 5-я струна, 2-й лад',
+          '3-й палец (безымянный): 3-я струна, 2-й лад',
+          '4-й палец (мизинец): 1-я струна, 2-й лад',
+          '2-я струна звучит открыто, 6-ю глушим. Отличная альтернатива аккорду B с баррэ.'
+        ]
+      },
+      B: {
+        id: 'B',
+        symbol: 'B',
+        ru: 'Си мажор',
+        ruShort: 'Си мажор',
+        frets: [-1, 2, 4, 4, 4, 2],
+        fingers: [0, 1, 2, 3, 4, 1],
+        startFret: 1,
+        barre: { fret: 2, fromIdx: 1, toIdx: 5 },
+        categories: ['barre'],
+        difficulty: 'Баррэ (продвинутый)',
+        mood: 'Яркий, напряжённый',
+        notes: 'B (Си) · D# (Ре-диез) · F# (Фа-диез)',
+        instructions: [
+          '1-й палец (указательный): баррэ на 2-м ладу (струны с 5-й по 1-ю)',
+          '2-й палец (средний): 4-я струна, 4-й лад',
+          '3-й палец (безымянный): 3-я струна, 4-й лад',
+          '4-й палец (мизинец): 2-я струна, 4-й лад',
+          '6-ю струну не играй (×). Это форма открытого аккорда A, сдвинутая на 2 лада вверх.'
+        ]
+      },
+      Cm: {
+        id: 'Cm',
+        symbol: 'Cm',
+        ru: 'До минор',
+        ruShort: 'До минор',
+        frets: [-1, 3, 5, 5, 4, 3],
+        fingers: [0, 1, 3, 4, 2, 1],
+        startFret: 1,
+        barre: { fret: 3, fromIdx: 1, toIdx: 5 },
+        categories: ['barre'],
+        difficulty: 'Баррэ (средний)',
+        mood: 'Кинематографичный, меланхоличный',
+        notes: 'C (До) · Eb (Ми-бемоль) · G (Соль)',
+        instructions: [
+          '1-й палец (указательный): баррэ на 3-м ладу (струны с 5-й по 1-ю)',
+          '2-й палец (средний): 2-я струна, 4-й лад',
+          '3-й палец (безымянный): 4-я струна, 5-й лад',
+          '4-й палец (мизинец): 3-я струна, 5-й лад',
+          '6-ю струну не играй. Это знакомая форма Am, сдвинутая на 3-й лад с баррэ.'
+        ]
+      },
+      'F#m': {
+        id: 'F#m',
+        symbol: 'F#m',
+        ru: 'Фа-диез минор',
+        ruShort: 'Фа♯ минор',
+        frets: [2, 4, 4, 2, 2, 2],
+        fingers: [1, 3, 4, 1, 1, 1],
+        startFret: 1,
+        barre: { fret: 2, fromIdx: 0, toIdx: 5 },
+        categories: ['barre', 'accidental'],
+        difficulty: 'Баррэ + диез',
+        mood: 'Пронзительный, роковый',
+        notes: 'F# (Фа-диез) · A (Ля) · C# (До-диез)',
+        instructions: [
+          '1-й палец (указательный): полное баррэ на 2-м ладу (все 6 струн)',
+          '3-й палец (безымянный): 5-я струна, 4-й лад',
+          '4-й палец (мизинец): 4-я струна, 4-й лад',
+          'Совет: средний (2-й) палец можно положить сверху на указательный для усиления прижима баррэ!'
+        ]
+      },
+      'G#m': {
+        id: 'G#m',
+        symbol: 'G#m',
+        ru: 'Соль-диез минор',
+        ruShort: 'Соль♯ минор',
+        frets: [4, 6, 6, 4, 4, 4],
+        fingers: [1, 3, 4, 1, 1, 1],
+        startFret: 4,
+        barre: { fret: 4, fromIdx: 0, toIdx: 5 },
+        categories: ['barre', 'accidental'],
+        difficulty: 'Баррэ + диез',
+        mood: 'Атмосферный, высокий',
+        notes: 'G# (Соль-диез) · B (Си) · D# (Ре-диез)',
+        instructions: [
+          '1-й палец (указательный): полное баррэ на 4-м ладу (все 6 струн)',
+          '3-й палец (безымянный): 5-я струна, 6-й лад',
+          '4-й палец (мизинец): 4-я струна, 6-й лад',
+          'Обрати внимание: это абсолютно та же форма, что F#m, просто сдвинутая на 2 лада выше (на 4-й лад).'
+        ]
+      },
+      Bb: {
+        id: 'Bb',
+        symbol: 'Bb',
+        ru: 'Си-бемоль мажор',
+        ruShort: 'Си♭ мажор',
+        frets: [-1, 1, 3, 3, 3, 1],
+        fingers: [0, 1, 2, 3, 4, 1],
+        startFret: 1,
+        barre: { fret: 1, fromIdx: 1, toIdx: 5 },
+        categories: ['barre', 'accidental'],
+        difficulty: 'Баррэ + бемоль',
+        mood: 'Благородный, духовой',
+        notes: 'Bb (Си-бемоль) · D (Ре) · F (Фа)',
+        instructions: [
+          '1-й палец (указательный): баррэ на 1-м ладу (струны с 5-й по 1-ю)',
+          '2-й палец (средний): 4-я струна, 3-й лад',
+          '3-й палец (безымянный): 3-я струна, 3-й лад',
+          '4-й палец (мизинец): 2-я струна, 3-й лад',
+          '6-ю струну не играй. Знак «b» (бемоль) означает на 1 лад ниже, чем B (Си мажор на 2-м ладу).'
+        ]
+      },
+      A7: {
+        id: 'A7',
+        symbol: 'A7',
+        ru: 'Ля септаккорд',
+        ruShort: 'Ля7',
+        frets: [-1, 0, 2, 0, 2, 0],
+        fingers: [0, 0, 2, 0, 3, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open', 'seventh'],
+        difficulty: 'Очень лёгкий',
+        mood: 'Блюзовый, игривый',
+        notes: 'A (Ля) · C# (До-диез) · E (Ми) · G (Соль)',
+        instructions: [
+          '2-й палец (средний): 4-я струна, 2-й лад',
+          '3-й палец (безымянный): 2-я струна, 2-й лад',
+          '3-я, 5-я и 1-я струны открытые, 6-ю не играем. Всего два пальца!'
+        ]
+      },
+      E7: {
+        id: 'E7',
+        symbol: 'E7',
+        ru: 'Ми септаккорд',
+        ruShort: 'Ми7',
+        frets: [0, 2, 0, 1, 0, 0],
+        fingers: [0, 2, 0, 1, 0, 0],
+        startFret: 1,
+        barre: null,
+        categories: ['open', 'seventh'],
+        difficulty: 'Очень лёгкий',
+        mood: 'Тёплый, винтажный блюз',
+        notes: 'E (Ми) · G# (Соль-диез) · B (Си) · D (Ре)',
+        instructions: [
+          '1-й палец (указательный): 3-я струна, 1-й лад',
+          '2-й палец (средний): 5-я струна, 2-й лад',
+          'Играй по всем 6 струнам. Просто убери безымянный палец из обычного E.'
+        ]
+      }
+    };
+
+    const CHORD_LIST = Object.values(CHORDS);
+
+    // =========================================================================
+    // 2. БАЗА ДАННЫХ 8 МИРОВЫХ ПЕСЕН ПО 3 УРОВНЯМ СЛОЖНОСТИ
+    // Каждая строка состоит из сегментов { chord: 'G' | null, text: '...' }
+    // =========================================================================
+    const SONGS = [
+      // ----------------- УРОВЕНЬ 1 (5 четырёхаккордных песен) -----------------
+      {
+        id: 'knockin',
+        number: 1,
+        level: 1,
+        levelTitle: 'Уровень 1 · Старт',
+        artist: 'Bob Dylan',
+        title: "Knockin' on Heaven's Door",
+        bpm: 70,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['G', 'D', 'Am', 'C'],
+        hasEasyF: false,
+        hasB7Toggle: false,
+        summary: 'Идеальная самая первая песня: спокойный темп 70 BPM, 4 базовых открытых аккорда и понятное чередование.',
+        patternTitle: 'Спокойный балладный бой (4/4)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: false },
+          { count: 'и', action: '·', accent: false },
+          { count: '3', action: '↓', accent: true },
+          { count: 'и', action: '↑', accent: false },
+          { count: '4', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Обрати внимание на схему: G → D → Am (держится дольше), а следующая строчка G → D → C. При переходе с Am на C вообще не нужно убирать указательный и средний пальцы — просто перенеси безымянный палец на 5-ю струну 3-го лада!',
+        sections: [
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: 'G', text: 'Mama, take this ' },
+                { chord: 'D', text: 'badge off of ' },
+                { chord: 'Am', text: 'me' }
+              ],
+              [
+                { chord: 'G', text: "I can't " },
+                { chord: 'D', text: 'use it any' },
+                { chord: 'C', text: 'more' }
+              ],
+              [
+                { chord: 'G', text: "It's gettin' dark, too " },
+                { chord: 'D', text: 'dark to ' },
+                { chord: 'Am', text: 'see' }
+              ],
+              [
+                { chord: 'G', text: "I feel I'm knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'C', text: 'door' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев',
+            lines: [
+              [
+                { chord: 'G', text: "Knock, knock, knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'Am', text: 'door' }
+              ],
+              [
+                { chord: 'G', text: "Knock, knock, knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'C', text: 'door' }
+              ],
+              [
+                { chord: 'G', text: "Knock, knock, knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'Am', text: 'door' }
+              ],
+              [
+                { chord: 'G', text: "Knock, knock, knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'C', text: 'door' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: 'G', text: 'Mama, put my ' },
+                { chord: 'D', text: 'guns in the ' },
+                { chord: 'Am', text: 'ground' }
+              ],
+              [
+                { chord: 'G', text: "I can't " },
+                { chord: 'D', text: 'shoot them any' },
+                { chord: 'C', text: 'more' }
+              ],
+              [
+                { chord: 'G', text: 'That long black cloud is ' },
+                { chord: 'D', text: "comin' " },
+                { chord: 'Am', text: 'down' }
+              ],
+              [
+                { chord: 'G', text: "I feel I'm knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'C', text: 'door' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: 'G', text: "Knock, knock, knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'Am', text: 'door' }
+              ],
+              [
+                { chord: 'G', text: "Knock, knock, knockin' on " },
+                { chord: 'D', text: "heaven's " },
+                { chord: 'C', text: 'door' }
+              ],
+              [
+                { chord: 'G', text: '(финальный медленный удар сверху вниз на Соль мажор)' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      {
+        id: 'zombie',
+        number: 2,
+        level: 1,
+        levelTitle: 'Уровень 1 · Старт',
+        artist: 'The Cranberries',
+        title: 'Zombie',
+        bpm: 84,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['Em', 'C', 'G', 'D'],
+        hasEasyF: false,
+        hasB7Toggle: false,
+        summary: '4 аккорда по кругу от начала и до конца песни! Учимся держать плотный роковый ритм правой рукой.',
+        patternTitle: 'Энергичный рок-бой (4/4)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false },
+          { count: '3', action: '·', accent: false },
+          { count: 'и', action: '↑', accent: true },
+          { count: '4', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Порядок аккордов никогда не меняется: Em → C → G → D (по 1 такту на каждый). При переходе с Em на C средний палец (2-й) уже стоит на 4-й струне 2-го лада — оставь его как якорь и просто расставь остальные пальцы!',
+        sections: [
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: 'Em', text: 'Another head ' },
+                { chord: 'C', text: 'hangs lowly, ' },
+                { chord: 'G', text: 'child is slowly ' },
+                { chord: 'D', text: 'taken' }
+              ],
+              [
+                { chord: 'Em', text: 'And the violence ' },
+                { chord: 'C', text: 'caused such silence, ' },
+                { chord: 'G', text: 'who are we mis' },
+                { chord: 'D', text: 'taken?' }
+              ],
+              [
+                { chord: 'Em', text: "But you see, it's not me, " },
+                { chord: 'C', text: "it's not my family" }
+              ],
+              [
+                { chord: 'G', text: 'In your head, in your head, ' },
+                { chord: 'D', text: 'they are fighting' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев',
+            lines: [
+              [
+                { chord: 'Em', text: 'In your head, in your ' },
+                { chord: 'C', text: 'head, Zombie, ' },
+                { chord: 'G', text: 'zombie, zom' },
+                { chord: 'D', text: 'bie-ie-ie' }
+              ],
+              [
+                { chord: 'Em', text: "What's in your head, in your " },
+                { chord: 'C', text: 'head, Zombie, ' },
+                { chord: 'G', text: 'zombie, zom' },
+                { chord: 'D', text: 'bie-ie-ie, oh' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: 'Em', text: "Another mother's " },
+                { chord: 'C', text: 'breakin\' heart is ' },
+                { chord: 'G', text: 'taking o' },
+                { chord: 'D', text: 'ver' }
+              ],
+              [
+                { chord: 'Em', text: 'When the violence ' },
+                { chord: 'C', text: 'causes silence, ' },
+                { chord: 'G', text: 'we must be mis' },
+                { chord: 'D', text: 'taken' }
+              ],
+              [
+                { chord: 'Em', text: "It's the same old theme " },
+                { chord: 'C', text: 'since nineteen-sixteen' }
+              ],
+              [
+                { chord: 'G', text: 'In your head, in your head, ' },
+                { chord: 'D', text: 'they are dying' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: 'Em', text: 'In your head, in your ' },
+                { chord: 'C', text: 'head, Zombie, ' },
+                { chord: 'G', text: 'zombie, zom' },
+                { chord: 'D', text: 'bie-ie-ie' }
+              ],
+              [
+                { chord: 'Em', text: "What's in your head, in your " },
+                { chord: 'C', text: 'head, Zombie, ' },
+                { chord: 'G', text: 'zombie, zom' },
+                { chord: 'D', text: 'bie-ie-ie' }
+              ],
+              [
+                { chord: 'Em', text: '(заверши сильным ударом на Ми минор)' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      {
+        id: 'letitbe',
+        number: 3,
+        level: 1,
+        levelTitle: 'Уровень 1 · Старт',
+        artist: 'The Beatles',
+        title: 'Let It Be',
+        bpm: 72,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['C', 'G', 'Am', 'F'],
+        hasEasyF: true,
+        hasB7Toggle: false,
+        summary: 'Главная поп-прогрессия всех времён (C–G–Am–F). Включай переключатель «Упрощённый F», чтобы играть без баррэ!',
+        patternTitle: 'Плавный фортепианный бой (по 2 доли на аккорд)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false },
+          { count: '3', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '4', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Если баррэ на F ещё не звучит чисто — включи кнопку «Упрощённый F (Fmaj7)» выше! С Am на Fmaj7 переходить элементарно: указательный палец остаётся на месте (2-я струна, 1-й лад), а средний и безымянный просто спускаются на одну струну вниз.',
+        sections: [
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: null, text: 'When I ' },
+                { chord: 'C', text: 'find myself in ' },
+                { chord: 'G', text: 'times of trouble, ' },
+                { chord: 'Am', text: 'Mother Mary ' },
+                { chord: 'F', text: 'comes to me' }
+              ],
+              [
+                { chord: 'C', text: 'Speaking words of ' },
+                { chord: 'G', text: 'wisdom, let it ' },
+                { chord: 'F', text: 'be ' },
+                { chord: 'C', text: '' }
+              ],
+              [
+                { chord: null, text: 'And in my ' },
+                { chord: 'C', text: 'hour of darkness ' },
+                { chord: 'G', text: 'she is standing ' },
+                { chord: 'Am', text: 'right in front of ' },
+                { chord: 'F', text: 'me' }
+              ],
+              [
+                { chord: 'C', text: 'Speaking words of ' },
+                { chord: 'G', text: 'wisdom, let it ' },
+                { chord: 'F', text: 'be ' },
+                { chord: 'C', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев',
+            lines: [
+              [
+                { chord: null, text: 'Let it ' },
+                { chord: 'Am', text: 'be, let it ' },
+                { chord: 'G', text: 'be, let it ' },
+                { chord: 'F', text: 'be, let it ' },
+                { chord: 'C', text: 'be' }
+              ],
+              [
+                { chord: 'C', text: 'Whisper words of ' },
+                { chord: 'G', text: 'wisdom, let it ' },
+                { chord: 'F', text: 'be ' },
+                { chord: 'C', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: null, text: 'And when the ' },
+                { chord: 'C', text: 'broken-hearted ' },
+                { chord: 'G', text: 'people living ' },
+                { chord: 'Am', text: 'in the world a' },
+                { chord: 'F', text: 'gree' }
+              ],
+              [
+                { chord: 'C', text: 'There will be an ' },
+                { chord: 'G', text: 'answer, let it ' },
+                { chord: 'F', text: 'be ' },
+                { chord: 'C', text: '' }
+              ],
+              [
+                { chord: null, text: 'For though they ' },
+                { chord: 'C', text: 'may be parted, ' },
+                { chord: 'G', text: 'there is still a ' },
+                { chord: 'Am', text: 'chance that they will ' },
+                { chord: 'F', text: 'see' }
+              ],
+              [
+                { chord: 'C', text: 'There will be an ' },
+                { chord: 'G', text: 'answer, let it ' },
+                { chord: 'F', text: 'be ' },
+                { chord: 'C', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: null, text: 'Let it ' },
+                { chord: 'Am', text: 'be, let it ' },
+                { chord: 'G', text: 'be, let it ' },
+                { chord: 'F', text: 'be, let it ' },
+                { chord: 'C', text: 'be' }
+              ],
+              [
+                { chord: 'C', text: 'There will be an ' },
+                { chord: 'G', text: 'answer, let it ' },
+                { chord: 'F', text: 'be ' },
+                { chord: 'C', text: '' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      {
+        id: 'standbyme',
+        number: 4,
+        level: 1,
+        levelTitle: 'Уровень 1 · Старт',
+        artist: 'Ben E. King',
+        title: 'Stand By Me',
+        bpm: 118,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['G', 'Em', 'C', 'D'],
+        hasEasyF: false,
+        hasB7Toggle: false,
+        summary: 'Культовая 4-аккордная соул-прогрессия (G–Em–C–D) с бодрым грувом. Отлично тренирует скорость смен!',
+        patternTitle: 'Бодрый ритмичный бой «Шестёрка» (4/4)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false },
+          { count: '3', action: '·', accent: false },
+          { count: 'и', action: '↑', accent: true },
+          { count: '4', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Темп 118 BPM довольно живой — начни на метрономе с 75% (88 BPM). Переход G → Em суперудобный: оставь указательный палец на 5-й струне 2-го лада и просто подставь средний палец на 4-ю струну 2-го лада!',
+        sections: [
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: null, text: 'When the ' },
+                { chord: 'G', text: 'night has come, and the ' },
+                { chord: 'Em', text: 'land is dark' }
+              ],
+              [
+                { chord: null, text: 'And the ' },
+                { chord: 'C', text: 'moon is the ' },
+                { chord: 'D', text: 'only light we ' },
+                { chord: 'G', text: 'see' }
+              ],
+              [
+                { chord: null, text: "No, I " },
+                { chord: 'G', text: "won't be afraid, oh I " },
+                { chord: 'Em', text: "won't be afraid" }
+              ],
+              [
+                { chord: null, text: 'Just as ' },
+                { chord: 'C', text: 'long as you ' },
+                { chord: 'D', text: 'stand, stand by ' },
+                { chord: 'G', text: 'me' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев',
+            lines: [
+              [
+                { chord: null, text: "So darlin', " },
+                { chord: 'G', text: "darlin', stand by me, oh " },
+                { chord: 'Em', text: 'stand by me' }
+              ],
+              [
+                { chord: null, text: 'Oh ' },
+                { chord: 'C', text: 'stand, ' },
+                { chord: 'D', text: 'stand by me, stand by ' },
+                { chord: 'G', text: 'me' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: null, text: 'If the ' },
+                { chord: 'G', text: 'sky that we look upon ' },
+                { chord: 'Em', text: 'should tumble and fall' }
+              ],
+              [
+                { chord: null, text: 'Or the ' },
+                { chord: 'C', text: 'mountain should ' },
+                { chord: 'D', text: 'crumble to the ' },
+                { chord: 'G', text: 'sea' }
+              ],
+              [
+                { chord: null, text: "I won't " },
+                { chord: 'G', text: "cry, I won't cry, no I " },
+                { chord: 'Em', text: "won't shed a tear" }
+              ],
+              [
+                { chord: null, text: 'Just as ' },
+                { chord: 'C', text: 'long as you ' },
+                { chord: 'D', text: 'stand, stand by ' },
+                { chord: 'G', text: 'me' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: null, text: "And darlin', " },
+                { chord: 'G', text: "darlin', stand by me, oh " },
+                { chord: 'Em', text: 'stand by me' }
+              ],
+              [
+                { chord: null, text: 'Whoa ' },
+                { chord: 'C', text: 'stand now, ' },
+                { chord: 'D', text: 'stand by me, stand by ' },
+                { chord: 'G', text: 'me' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      {
+        id: 'nowoman',
+        number: 5,
+        level: 1,
+        levelTitle: 'Уровень 1 · Старт',
+        artist: 'Bob Marley',
+        title: 'No Woman, No Cry',
+        bpm: 78,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['C', 'G', 'Am', 'F'],
+        hasEasyF: true,
+        hasB7Toggle: false,
+        summary: 'Закрепляем золотую связку C–G–Am–F в тёплом расслабленном регги-ритме.',
+        patternTitle: 'Расслабленный бой с акцентом на слабую долю (4/4)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: false },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: true },
+          { count: 'и', action: '↑', accent: false },
+          { count: '3', action: '↓', accent: false },
+          { count: 'и', action: '·', accent: false },
+          { count: '4', action: '↓', accent: true },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Чтобы поймать фирменный регги-кач Боба Марли, делай удары на «2» и «4» чуть громче и ярче, а на «1» и «3» — мягче, только по басовым струнам. Если аккорд F пока сложный, используй переключатель на Fmaj7.',
+        sections: [
+          {
+            label: 'Припев 1',
+            lines: [
+              [
+                { chord: 'C', text: 'No ' },
+                { chord: 'G', text: 'woman, no ' },
+                { chord: 'Am', text: 'cry ' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'No ' },
+                { chord: 'F', text: 'woman, no ' },
+                { chord: 'C', text: 'cry ' },
+                { chord: 'G', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'No ' },
+                { chord: 'G', text: 'woman, no ' },
+                { chord: 'Am', text: 'cry ' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'No ' },
+                { chord: 'F', text: 'woman, no ' },
+                { chord: 'C', text: 'cry ' },
+                { chord: 'G', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: 'C', text: 'Said, I re' },
+                { chord: 'G', text: 'member when we ' },
+                { chord: 'Am', text: 'used to sit ' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'In the govern' },
+                { chord: 'G', text: 'ment yard in ' },
+                { chord: 'Am', text: 'Trenchtown ' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'Oba, ob' },
+                { chord: 'G', text: 'serving the ' },
+                { chord: 'Am', text: 'hypocrites ' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'As they would ' },
+                { chord: 'G', text: 'mingle with the ' },
+                { chord: 'Am', text: 'good people we ' },
+                { chord: 'F', text: 'meet' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: 'C', text: 'Good friends we ' },
+                { chord: 'G', text: 'have, oh, good ' },
+                { chord: 'Am', text: 'friends we\'ve lost ' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'Along the ' },
+                { chord: 'G', text: 'way ' },
+                { chord: 'Am', text: '' },
+                { chord: 'F', text: '' }
+              ],
+              [
+                { chord: 'C', text: 'In this great ' },
+                { chord: 'G', text: 'future, you ' },
+                { chord: 'Am', text: "can't forget your " },
+                { chord: 'F', text: 'past' }
+              ],
+              [
+                { chord: 'C', text: 'So dry your ' },
+                { chord: 'G', text: 'tears, I ' },
+                { chord: 'Am', text: 'say ' },
+                { chord: 'F', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: 'C', text: "Everything's gonna " },
+                { chord: 'G', text: 'be alright, ' },
+                { chord: 'Am', text: "everything's gonna " },
+                { chord: 'F', text: 'be alright' }
+              ],
+              [
+                { chord: 'C', text: 'No ' },
+                { chord: 'F', text: 'woman, no ' },
+                { chord: 'C', text: 'cry ' },
+                { chord: 'G', text: '→ ' },
+                { chord: 'C', text: '' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      // ----------------- УРОВЕНЬ 2 (5+ аккордов, перебор и смена ритма) -----------------
+      {
+        id: 'wishyouwerehere',
+        number: 6,
+        level: 2,
+        levelTitle: 'Уровень 2 · Расширение',
+        artist: 'Pink Floyd',
+        title: 'Wish You Were Here',
+        bpm: 62,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['Em', 'G', 'A', 'C', 'D', 'Am'],
+        hasEasyF: false,
+        hasB7Toggle: false,
+        summary: 'Бессмертная классика акустического рока: осваиваем новый аккорд A (Ля мажор) и выразительные смены в медленном темпе.',
+        patternTitle: 'Акустический рок-бой «Шестёрка» (62 BPM)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false },
+          { count: '3', action: '·', accent: false },
+          { count: 'и', action: '↑', accent: true },
+          { count: '4', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Во вступлении звучит фирменная связка Em → G → Em → A → G (добавляем открытый Ля мажор). В куплете возвращается знакомый с 1-го уровня Am. Играй мягко, без спешки — в 62 BPM каждая струна должна успеть красиво прозвенеть.',
+        sections: [
+          {
+            label: 'Вступление (Инструментал)',
+            lines: [
+              [
+                { chord: 'Em', text: '1-2-3-4   ' },
+                { chord: 'G', text: '1-2-3-4   ' },
+                { chord: 'Em', text: '1-2-3-4   ' },
+                { chord: 'G', text: '1-2-3-4' }
+              ],
+              [
+                { chord: 'Em', text: '1-2-3-4   ' },
+                { chord: 'A', text: '1-2-3-4   ' },
+                { chord: 'Em', text: '1-2-3-4   ' },
+                { chord: 'A', text: '1-2-3-4   ' },
+                { chord: 'G', text: '(переход в куплет)' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: 'C', text: 'So, so you think you can ' },
+                { chord: 'D', text: 'tell' }
+              ],
+              [
+                { chord: null, text: 'Heaven from ' },
+                { chord: 'Am', text: 'Hell, blue skies from ' },
+                { chord: 'G', text: 'pain?' }
+              ],
+              [
+                { chord: null, text: 'Can you tell a green ' },
+                { chord: 'D', text: 'field from a cold steel ' },
+                { chord: 'C', text: 'rail?' }
+              ],
+              [
+                { chord: null, text: 'A smile from a ' },
+                { chord: 'Am', text: 'veil? Do you think you can ' },
+                { chord: 'G', text: 'tell?' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: null, text: 'Did they get you to ' },
+                { chord: 'C', text: 'trade your heroes for ' },
+                { chord: 'D', text: 'ghosts?' }
+              ],
+              [
+                { chord: null, text: 'Hot ashes for ' },
+                { chord: 'Am', text: 'trees? Hot air for a ' },
+                { chord: 'G', text: 'cool breeze?' }
+              ],
+              [
+                { chord: null, text: 'Cold comfort for ' },
+                { chord: 'D', text: 'change? Did you ex' },
+                { chord: 'C', text: 'change' }
+              ],
+              [
+                { chord: null, text: 'A walk-on part in the ' },
+                { chord: 'Am', text: 'war for a lead role in a ' },
+                { chord: 'G', text: 'cage?' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: 'C', text: 'How I wish, how I wish you were ' },
+                { chord: 'D', text: 'here' }
+              ],
+              [
+                { chord: null, text: "We're just " },
+                { chord: 'Am', text: 'two lost souls swimming in a fish bowl, ' },
+                { chord: 'G', text: 'year after year' }
+              ],
+              [
+                { chord: 'D', text: 'Running over the same old ground, what have we ' },
+                { chord: 'C', text: 'found? The same old ' },
+                { chord: 'Am', text: 'fears' }
+              ],
+              [
+                { chord: null, text: 'Wish you were ' },
+                { chord: 'G', text: 'here   ' },
+                { chord: 'Em', text: '→ ' },
+                { chord: 'A', text: '→ ' },
+                { chord: 'G', text: '(финал)' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      {
+        id: 'risingsun',
+        number: 7,
+        level: 2,
+        levelTitle: 'Уровень 2 · Расширение',
+        artist: 'The Animals',
+        title: 'The House of the Rising Sun',
+        bpm: 78,
+        timeSig: '6/8',
+        beatsPerBar: 6,
+        chords: ['Am', 'C', 'D', 'F', 'E'],
+        hasEasyF: true,
+        hasB7Toggle: false,
+        summary: 'Знаменитый вальсовый размер 6/8 и легендарный гитарный перебор! Изучаем новый аккорд E (Ми мажор).',
+        patternTitle: 'Знаменитый перебор (арпеджио) в размере 6/8',
+        patternSteps: [
+          { count: '1', action: 'Бас', accent: true },
+          { count: '2', action: '3-я', accent: false },
+          { count: '3', action: '2-я', accent: false },
+          { count: '4', action: '1-я', accent: true },
+          { count: '5', action: '2-я', accent: false },
+          { count: '6', action: '3-я', accent: false }
+        ],
+        tip: 'Здесь не бой, а перебор: на счёт «1-2-3-4-5-6» дёргай по очереди Басовую струну аккорда (для Am и C это 5-я; для D и Fmaj7 — 4-я; для E и полного F — 6-я), затем 3-ю, 2-ю, 1-ю, 2-ю и снова 3-ю. С переходом Am → E всё просто: вся форма Am просто поднимается на 1 струну вверх!',
+        sections: [
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: null, text: 'There ' },
+                { chord: 'Am', text: 'is a ' },
+                { chord: 'C', text: 'house in ' },
+                { chord: 'D', text: 'New Or' },
+                { chord: 'F', text: 'leans' }
+              ],
+              [
+                { chord: null, text: 'They ' },
+                { chord: 'Am', text: 'call the ' },
+                { chord: 'C', text: 'Rising ' },
+                { chord: 'E', text: 'Sun ' },
+                { chord: 'E', text: '' }
+              ],
+              [
+                { chord: null, text: "And it's " },
+                { chord: 'Am', text: 'been the ' },
+                { chord: 'C', text: 'ruin of ' },
+                { chord: 'D', text: 'many a poor ' },
+                { chord: 'F', text: 'boy' }
+              ],
+              [
+                { chord: null, text: 'And ' },
+                { chord: 'Am', text: 'God, I ' },
+                { chord: 'E', text: 'know I\'m ' },
+                { chord: 'Am', text: 'one ' },
+                { chord: 'E', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: null, text: 'My ' },
+                { chord: 'Am', text: 'mother ' },
+                { chord: 'C', text: 'was a ' },
+                { chord: 'D', text: 'tai' },
+                { chord: 'F', text: 'lor' }
+              ],
+              [
+                { chord: null, text: 'She ' },
+                { chord: 'Am', text: 'sewed my ' },
+                { chord: 'C', text: 'new blue ' },
+                { chord: 'E', text: 'jeans ' },
+                { chord: 'E', text: '' }
+              ],
+              [
+                { chord: null, text: 'My ' },
+                { chord: 'Am', text: 'father ' },
+                { chord: 'C', text: 'was a ' },
+                { chord: 'D', text: 'gamblin\' ' },
+                { chord: 'F', text: 'man' }
+              ],
+              [
+                { chord: 'Am', text: 'Down in ' },
+                { chord: 'E', text: 'New Or' },
+                { chord: 'Am', text: 'leans ' },
+                { chord: 'E', text: '' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 3 / Финал',
+            lines: [
+              [
+                { chord: null, text: 'Oh ' },
+                { chord: 'Am', text: 'mother, ' },
+                { chord: 'C', text: 'tell your ' },
+                { chord: 'D', text: 'chil' },
+                { chord: 'F', text: 'dren' }
+              ],
+              [
+                { chord: null, text: 'Not to ' },
+                { chord: 'Am', text: 'do what ' },
+                { chord: 'C', text: 'I have ' },
+                { chord: 'E', text: 'done ' },
+                { chord: 'E', text: '' }
+              ],
+              [
+                { chord: 'Am', text: 'Spend your ' },
+                { chord: 'C', text: 'lives in ' },
+                { chord: 'D', text: 'sin and mise' },
+                { chord: 'F', text: 'ry' }
+              ],
+              [
+                { chord: null, text: 'In the ' },
+                { chord: 'Am', text: 'House of the ' },
+                { chord: 'E', text: 'Rising ' },
+                { chord: 'Am', text: 'Sun' }
+              ]
+            ]
+          }
+        ]
+      },
+
+      // ----------------- УРОВЕНЬ 3 (Переход к баррэ и выразительным аккордам) -----------------
+      {
+        id: 'creep',
+        number: 8,
+        level: 3,
+        levelTitle: 'Уровень 3 · Баррэ и выразительность',
+        artist: 'Radiohead',
+        title: 'Creep',
+        bpm: 92,
+        timeSig: '4/4',
+        beatsPerBar: 4,
+        chords: ['G', 'B7', 'C', 'Cm'],
+        hasEasyF: false,
+        hasB7Toggle: true,
+        summary: 'Знаковый переход на новый уровень: открытый B7 (или баррэ B) и твой первый минорный аккорд с баррэ Cm (До минор).',
+        patternTitle: 'Динамичный альтернативный бой (4/4, по 2 такта на аккорд)',
+        patternSteps: [
+          { count: '1', action: '↓', accent: true },
+          { count: 'и', action: '·', accent: false },
+          { count: '2', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false },
+          { count: '3', action: '·', accent: false },
+          { count: 'и', action: '↑', accent: true },
+          { count: '4', action: '↓', accent: false },
+          { count: 'и', action: '↑', accent: false }
+        ],
+        tip: 'Вся песня держится на потрясающей смене мажора на минор в конце цикла: C (светло) → Cm (пронзительно грустно). У тебя есть целых 2 такта на каждый аккорд, так что успеешь спокойно перестроить руку на баррэ Cm на 3-м ладу. Вверху можно переключить B7 на полный баррэ B!',
+        sections: [
+          {
+            label: 'Куплет 1',
+            lines: [
+              [
+                { chord: 'G', text: "When you were here before, couldn't look you in the " },
+                { chord: 'B7', text: 'eye' }
+              ],
+              [
+                { chord: null, text: "You're just like an angel, your " },
+                { chord: 'C', text: 'skin makes me cry' }
+              ],
+              [
+                { chord: null, text: 'You float like a feather in a ' },
+                { chord: 'Cm', text: 'beautiful world' }
+              ],
+              [
+                { chord: 'G', text: 'I wish I was special, you\'re ' },
+                { chord: 'B7', text: 'so very special' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев',
+            lines: [
+              [
+                { chord: null, text: "But I'm a " },
+                { chord: 'G', text: "creep, I'm a " },
+                { chord: 'B7', text: 'weirdo' }
+              ],
+              [
+                { chord: null, text: 'What the hell am I ' },
+                { chord: 'C', text: 'doin\' here? I don\'t be' },
+                { chord: 'Cm', text: 'long here' }
+              ]
+            ]
+          },
+          {
+            label: 'Куплет 2',
+            lines: [
+              [
+                { chord: 'G', text: "I don't care if it hurts, I wanna have con" },
+                { chord: 'B7', text: 'trol' }
+              ],
+              [
+                { chord: null, text: 'I want a perfect body, I ' },
+                { chord: 'C', text: 'want a perfect soul' }
+              ],
+              [
+                { chord: null, text: "I want you to notice when I'm " },
+                { chord: 'Cm', text: 'not around' }
+              ],
+              [
+                { chord: 'G', text: "You're so very special, I " },
+                { chord: 'B7', text: 'wish I was special' }
+              ]
+            ]
+          },
+          {
+            label: 'Припев / Финал',
+            lines: [
+              [
+                { chord: null, text: "But I'm a " },
+                { chord: 'G', text: "creep, I'm a " },
+                { chord: 'B7', text: 'weirdo' }
+              ],
+              [
+                { chord: null, text: 'What the hell am I ' },
+                { chord: 'C', text: 'doin\' here? I don\'t be' },
+                { chord: 'Cm', text: 'long here' }
+              ],
+              [
+                { chord: 'G', text: '(тихий финальный перебор на Соль мажор)' }
+              ]
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. РЕАЛИСТИЧНЫЙ СИНТЕЗАТОР АКУСТИЧЕСКОЙ ГИТАРЫ И МЕТРОНОМ (WEB AUDIO API)
+    // Используем алгоритм Карплуса–Стронга для натурального щипка струны
+    // =========================================================================
+    const AudioEngine = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let bodyFilter = null;
+      const bufferCache = new Map();
+
+      function ensureContext() {
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+
+            // Мягкий тембр корпуса акустической гитары
+            bodyFilter = ctx.createBiquadFilter();
+            bodyFilter.type = 'lowpass';
+            bodyFilter.frequency.value = 3400;
+            bodyFilter.Q.value = 0.7;
+
+            masterGain = ctx.createGain();
+            masterGain.gain.value = 0.55;
+
+            bodyFilter.connect(masterGain);
+            masterGain.connect(ctx.destination);
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume();
+          }
+          return ctx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Генерация буфера одной щипковой ноты (алгоритм Карплуса–Стронга)
+      function getPluckBuffer(freq) {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return null;
+        const key = freq.toFixed(2);
+        if (bufferCache.has(key)) return bufferCache.get(key);
+
+        const sr = audioCtx.sampleRate;
+        const duration = 2.1;
+        const length = Math.floor(sr * duration);
+        const buffer = audioCtx.createBuffer(1, length, sr);
+        const data = buffer.getChannelData(0);
+
+        const period = Math.max(2, Math.round(sr / freq));
+        // Начальный импульс щипка (смягчённый шум)
+        let prevNoise = 0;
+        for (let i = 0; i < period; i++) {
+          const white = Math.random() * 2 - 1;
+          prevNoise = 0.55 * white + 0.45 * prevNoise;
+          data[i] = prevNoise * 0.85;
+        }
+
+        // Коэффициент затухания: басовые струны звучат чуть дольше
+        const decay = freq < 160 ? 0.9968 : (freq < 260 ? 0.9958 : 0.9946);
+        for (let i = period; i < length; i++) {
+          data[i] = decay * 0.5 * (data[i - period] + data[i - period - 1]);
+        }
+
+        // Плавное затухание в конце, чтобы исключить щелчок
+        const fadeSamples = Math.min(2000, length);
+        for (let i = 0; i < fadeSamples; i++) {
+          data[length - 1 - i] *= (i / fadeSamples);
+        }
+
+        bufferCache.set(key, buffer);
+        return buffer;
+      }
+
+      function playFrequency(freq, startTimeOffset = 0, gainVal = 0.65) {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+        try {
+          const buf = getPluckBuffer(freq);
+          if (!buf) return;
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+
+          const noteGain = audioCtx.createGain();
+          noteGain.gain.value = gainVal;
+
+          src.connect(noteGain);
+          noteGain.connect(bodyFilter);
+          src.start(audioCtx.currentTime + startTimeOffset);
+        } catch (e) {
+          // Без ошибок в консоли при ограничении браузера
+        }
+      }
+
+      // Проигрывание одной струны аккорда
+      function playSingleString(chordId, stringIdx) {
+        const chord = CHORDS[chordId];
+        if (!chord) return;
+        const fret = chord.frets[stringIdx];
+        if (fret < 0) {
+          // Мягкий приглушённый щелчок для глушёной струны
+          playMutedClick();
+          return;
+        }
+        const freq = OPEN_STRINGS[stringIdx].freq * Math.pow(2, fret / 12);
+        playFrequency(freq, 0, 0.8);
+      }
+
+      // Короткий звук заглушенной струны (X)
+      function playMutedClick() {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.045);
+          g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.055);
+        } catch (e) {}
+      }
+
+      // Проигрывание полного аккорда (бой вниз или перебор-арпеджио)
+      function playChord(chordId, mode = 'strum') {
+        const chord = CHORDS[chordId];
+        if (!chord) return;
+        ensureContext();
+        const stagger = mode === 'arpeggio' ? 0.14 : 0.032;
+        let idxOffset = 0;
+        chord.frets.forEach((fret, sIdx) => {
+          if (fret >= 0) {
+            const freq = OPEN_STRINGS[sIdx].freq * Math.pow(2, fret / 12);
+            playFrequency(freq, idxOffset * stagger, 0.52);
+            idxOffset++;
+          }
+        });
+      }
+
+      // Клик метронома (сильная и слабая доля)
+      function playMetronomeClick(isAccent) {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isAccent ? 1150 : 760, now);
+          osc.frequency.exponentialRampToValueAtTime(isAccent ? 600 : 420, now + 0.04);
+
+          g.gain.setValueAtTime(isAccent ? 0.55 : 0.32, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } catch (e) {}
+      }
+
+      return { playChord, playSingleString, playFrequency, playMetronomeClick };
+    })();
+
+    // =========================================================================
+    // 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      completed: 'guitarstep_completed_songs_v1',
+      bestStreak: 'guitarstep_quiz_best_streak_v1'
+    };
+
+    function loadCompletedSongs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.completed);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCompletedSongs(arr) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.completed, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function loadBestStreak() {
+      try {
+        return parseInt(localStorage.getItem(STORAGE_KEYS.bestStreak) || '0', 10) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveBestStreak(val) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.bestStreak, String(val));
+      } catch (e) {}
+    }
+
+    const state = {
+      activeTab: 'songs', // 'songs' | 'chords' | 'trainer'
+      selectedSongId: null, // null = список песен, string = экран песни
+      chordDisplayMode: 'detailed', // 'detailed' | 'letters'
+      easyFEnabled: false,
+      useBarreBInCreep: false,
+      inspectedChordId: 'G',
+      mobileDrawerOpen: false,
+
+      // Метроном
+      metroRunning: false,
+      metroBpm: 70,
+      metroBeat: -1,
+      metroTimer: null,
+
+      // Автопрокрутка
+      autoScrollRunning: false,
+      autoScrollSpeed: 3, // 1..10
+      autoScrollRaf: null,
+      autoScrollLastTs: 0,
+
+      // Словарь аккордов
+      dictFilter: 'all', // 'all' | 'open' | 'barre' | 'accidental' | 'seventh'
+      dictSearch: '',
+      dictSelectedChordId: 'Am',
+
+      // Тренажёр / Квиз
+      quizMode: 'mix', // 'mix' | 'enToRu' | 'ruToEn' | 'diagram'
+      quizStreak: 0,
+      quizBestStreak: loadBestStreak(),
+      quizTotalCorrect: 0,
+      quizTotalAnswered: 0,
+      quizQuestion: null,
+      quizAnsweredId: null,
+
+      // Прогресс песен
+      completedSongs: loadCompletedSongs()
+    };
+
+    // =========================================================================
+    // 5. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (ОТОБРАЖЕНИЕ АККОРДОВ, SVG ГРИФ, TOAST)
+    // =========================================================================
+    function resolveSongChord(rawChordId, song) {
+      if (!rawChordId) return null;
+      if (song && song.hasEasyF && state.easyFEnabled && rawChordId === 'F') {
+        return 'Fmaj7';
+      }
+      if (song && song.hasB7Toggle && state.useBarreBInCreep && rawChordId === 'B7') {
+        return 'B';
+      }
+      return rawChordId;
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-[#24242b] border border-[#e8a849]/60 text-sm text-white shadow-xl flex items-center gap-2 animate-in';
+      el.innerHTML = `<span class="text-studio-amber">●</span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2300);
+    }
+
+    function updateProgressBadges() {
+      const count = state.completedSongs.length;
+      const total = SONGS.length;
+      const pct = Math.round((count / total) * 100);
+      const mob = document.getElementById('mobileProgressBadge');
+      const deskTxt = document.getElementById('desktopProgressText');
+      const deskBar = document.getElementById('desktopProgressBar');
+      if (mob) mob.textContent = `${count} / ${total} песен`;
+      if (deskTxt) deskTxt.textContent = `${count} из ${total} песен изучено`;
+      if (deskBar) deskBar.style.width = `${pct}%`;
+    }
+
+    /**
+     * Генератор чёткого SVG-грифа гитары.
+     * Поддерживает размер 'mini' (для карточек в песне) и 'large' (с кликабельными струнами).
+     */
+    function renderFretboardSVG(chordId, options = {}) {
+      const chord = CHORDS[chordId];
+      if (!chord) return '';
+      const size = options.size || 'large';
+      const interactive = Boolean(options.interactive);
+      const startFret = chord.startFret || 1;
+      const numFrets = 5;
+
+      // Координатная сетка viewBox 224 x 262
+      const xStart = 44;
+      const dx = 30;
+      const yTop = 42;
+      const dy = 36;
+      const yBottom = yTop + numFrets * dy; // 222
+      const xEnd = xStart + 5 * dx; // 194
+
+      // Толщина струн от 6-й (самой толстой басовой) до 1-й (тонкой)
+      const stringWidths = [3.1, 2.6, 2.2, 1.8, 1.45, 1.15];
+      const stringColors = ['#d4a45c', '#cfa362', '#c8a36c', '#b7bcc7', '#c9ced8', '#dde1ea'];
+
+      let svgParts = [];
+
+      // Подложка накладки грифа (тёплое тёмное дерево)
+      svgParts.push(`<rect x="${xStart - 2}" y="${yTop}" width="${xEnd - xStart + 4}" height="${yBottom - yTop}" rx="4" fill="#181512" />`);
+
+      // Горизонтальные лады (металлические порожки)
+      for (let f = 0; f <= numFrets; f++) {
+        const y = yTop + f * dy;
+        if (f === 0 && startFret === 1) {
+          // Верхний костяной порожек
+          svgParts.push(`<rect x="${xStart - 3}" y="${y - 4}" width="${xEnd - xStart + 6}" height="7" rx="2" fill="#efe6d5" />`);
+        } else {
+          svgParts.push(`<line x1="${xStart - 2}" y1="${y}" x2="${xEnd + 2}" y2="${y}" stroke="${f === 0 ? '#8e8e9c' : '#4a4540'}" stroke-width="${f === 0 ? 2.5 : 1.8}" />`);
+        }
+      }
+
+      // Номера ладов слева (1, 2, 3, 4, 5 или сдвинутые)
+      for (let f = 1; f <= numFrets; f++) {
+        const fretNum = startFret + f - 1;
+        const cy = yTop + (f - 0.5) * dy + 5;
+        const isFirstShifted = (f === 1 && startFret > 1);
+        svgParts.push(
+          `<text x="19" y="${cy}" text-anchor="middle" fill="${isFirstShifted ? '#f5c36c' : '#8a8a99'}" font-size="${isFirstShifted ? 14 : 13}" font-weight="${isFirstShifted ? 800 : 600}" font-family="Inter, sans-serif">${fretNum}</text>`
+        );
+      }
+
+      // Вертикальные линии струн (6 слева → 1 справа)
+      for (let s = 0; s < 6; s++) {
+        const x = xStart + s * dx;
+        svgParts.push(
+          `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yBottom}" stroke="${stringColors[s]}" stroke-width="${stringWidths[s]}" stroke-linecap="round" />`
+        );
+      }
+
+      // Значки над порожком: O (зелёный круг) и X (красный крестик)
+      for (let s = 0; s < 6; s++) {
+        const x = xStart + s * dx;
+        const fret = chord.frets[s];
+        if (fret === 0) {
+          svgParts.push(
+            `<circle cx="${x}" cy="20" r="7.5" fill="none" stroke="#4ade80" stroke-width="2.5" />`
+          );
+        } else if (fret === -1) {
+          svgParts.push(
+            `<g stroke="#f87171" stroke-width="2.5" stroke-linecap="round">
+              <line x1="${x - 6}" y1="14" x2="${x + 6}" y2="26" />
+              <line x1="${x + 6}" y1="14" x2="${x - 6}" y2="26" />
+            </g>`
+          );
+        }
+      }
+
+      // Плашка баррэ (если аккорд с баррэ)
+      if (chord.barre) {
+        const relFret = chord.barre.fret - startFret + 1;
+        if (relFret >= 1 && relFret <= numFrets) {
+          const cy = yTop + (relFret - 0.5) * dy;
+          const bx1 = xStart + chord.barre.fromIdx * dx - 11;
+          const bx2 = xStart + chord.barre.toIdx * dx + 11;
+          svgParts.push(
+            `<rect x="${bx1}" y="${cy - 11}" width="${bx2 - bx1}" height="22" rx="11" fill="#e8a849" stroke="#f5c36c" stroke-width="1.5" />`
+          );
+          // Номер 1-го пальца на левом краю баррэ
+          const xFinger1 = xStart + chord.barre.fromIdx * dx;
+          svgParts.push(
+            `<text x="${xFinger1}" y="${cy + 4.5}" text-anchor="middle" fill="#121214" font-size="13" font-weight="800" font-family="Inter, sans-serif">1</text>`
+          );
+        }
+      }
+
+      // Точки прижатых струн с номером пальца внутри
+      for (let s = 0; s < 6; s++) {
+        const fret = chord.frets[s];
+        const finger = chord.fingers[s];
+        if (fret > 0) {
+          // Не дублируем кружок, если эта струна уже закрыта баррэ на том же ладу
+          if (
+            chord.barre &&
+            fret === chord.barre.fret &&
+            s >= chord.barre.fromIdx &&
+            s <= chord.barre.toIdx
+          ) {
+            continue;
+          }
+          const relFret = fret - startFret + 1;
+          if (relFret >= 1 && relFret <= numFrets) {
+            const x = xStart + s * dx;
+            const cy = yTop + (relFret - 0.5) * dy;
+            svgParts.push(
+              `<circle cx="${x}" cy="${cy}" r="11.5" fill="#e8a849" stroke="#121214" stroke-width="2" />`
+            );
+            if (finger > 0) {
+              svgParts.push(
+                `<text x="${x}" y="${cy + 4.5}" text-anchor="middle" fill="#121214" font-size="12.5" font-weight="800" font-family="Inter, sans-serif">${finger}</text>`
+              );
+            }
+          }
+        }
+      }
+
+      // Подписи струн снизу (6-E, 5-A, 4-D, 3-G, 2-B, 1-e)
+      for (let s = 0; s < 6; s++) {
+        const x = xStart + s * dx;
+        const isMuted = chord.frets[s] === -1;
+        svgParts.push(
+          `<text x="${x}" y="246" text-anchor="middle" fill="${isMuted ? '#686876' : '#d2d2dc'}" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">${OPEN_STRINGS[s].label}</text>`
+        );
+      }
+
+      // Интерактивные кликабельные колонки для прослушивания каждой струны
+      if (interactive) {
+        for (let s = 0; s < 6; s++) {
+          const x = xStart + s * dx - 14;
+          svgParts.push(
+            `<rect class="svg-string-hit" data-play-string="${s}" data-chord-id="${chordId}" x="${x}" y="8" width="28" height="248" rx="6" fill="#f5c36c" opacity="0"><title>Прослушать струну ${OPEN_STRINGS[s].label}</title></rect>`
+          );
+        }
+      }
+
+      const sizeClass = size === 'mini' ? 'w-28 h-auto mx-auto' : 'w-full max-w-[245px] h-auto mx-auto';
+      return `<svg viewBox="0 0 224 260" class="${sizeClass} select-none" role="img" aria-label="Схема аккорда ${chord.symbol} (${chord.ru})">${svgParts.join('')}</svg>`;
+    }
+
+    // =========================================================================
+    // 6. УПРАВЛЕНИЕ МЕТРОНОМОМ И АВТОПРОКРУТКОЙ
+    // =========================================================================
+    function stopMetronome() {
+      if (state.metroTimer) {
+        clearInterval(state.metroTimer);
+        state.metroTimer = null;
+      }
+      state.metroRunning = false;
+      state.metroBeat = -1;
+      updateMetronomeVisuals();
+    }
+
+    function startMetronome(beatsPerBar = 4) {
+      stopMetronome();
+      state.metroRunning = true;
+      state.metroBeat = -1;
+
+      const tick = () => {
+        state.metroBeat = (state.metroBeat + 1) % beatsPerBar;
+        AudioEngine.playMetronomeClick(state.metroBeat === 0);
+        updateMetronomeVisuals();
+      };
+
+      tick();
+      const intervalMs = Math.max(180, Math.round((60 / state.metroBpm) * 1000));
+      state.metroTimer = setInterval(tick, intervalMs);
+    }
+
+    function updateMetronomeVisuals() {
+      const btn = document.getElementById('metroToggleBtn');
+      if (btn) {
+        btn.innerHTML = state.metroRunning
+          ? '<span>⏹</span><span>Стоп</span>'
+          : '<span>▶</span><span>Метроном</span>';
+        btn.className = state.metroRunning
+          ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition flex items-center gap-1.5'
+          : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-studio-amber text-[#121214] hover:bg-studio-gold transition flex items-center gap-1.5';
+      }
+      const dots = document.querySelectorAll('.beat-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.remove('active-accent', 'active-regular');
+        if (state.metroRunning && idx === state.metroBeat) {
+          dot.classList.add(idx === 0 ? 'active-accent' : 'active-regular');
+        }
+      });
+    }
+
+    function stopAutoScroll() {
+      if (state.autoScrollRaf) {
+        cancelAnimationFrame(state.autoScrollRaf);
+        state.autoScrollRaf = null;
+      }
+      state.autoScrollRunning = false;
+      updateAutoScrollButton();
+    }
+
+    function startAutoScroll() {
+      stopAutoScroll();
+      state.autoScrollRunning = true;
+      state.autoScrollLastTs = performance.now();
+      updateAutoScrollButton();
+
+      const step = (ts) => {
+        if (!state.autoScrollRunning) return;
+        const dt = (ts - state.autoScrollLastTs) / 1000;
+        state.autoScrollLastTs = ts;
+        // Плавная скорость от 12 до 95 пикселей в секунду
+        const pxPerSec = 8 + state.autoScrollSpeed * 9;
+        window.scrollBy(0, pxPerSec * dt);
+
+        // Остановка в самом низу страницы
+        if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) {
+          stopAutoScroll();
+          showToast('Песня дошла до конца — автопрокрутка остановлена');
+          return;
+        }
+        state.autoScrollRaf = requestAnimationFrame(step);
+      };
+      state.autoScrollRaf = requestAnimationFrame(step);
+    }
+
+    function updateAutoScrollButton() {
+      const btn = document.getElementById('autoScrollBtn');
+      if (!btn) return;
+      btn.innerHTML = state.autoScrollRunning
+        ? '<span>⏸</span><span>Стоп</span>'
+        : '<span>⏬</span><span>Автопрокрутка</span>';
+      btn.className = state.autoScrollRunning
+        ? 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition flex items-center gap-1.5'
+        : 'px-3 py-2 rounded-xl text-xs font-bold bg-studio-elevated text-white border border-studio-border hover:border-studio-amber/60 transition flex items-center gap-1.5';
+    }
+
+    // =========================================================================
+    // 7. РЕНДЕРИНГ ИНСПЕКТОРА АККОРДА (ОБЩИЙ КОМПОНЕНТ ДЛЯ ПЕСНИ И СЛОВАРЯ)
+    // =========================================================================
+    function renderChordInspectorHTML(chordId, options = {}) {
+      const chord = CHORDS[chordId];
+      if (!chord) return '';
+      const compact = Boolean(options.compact);
+      const showCloseBtn = Boolean(options.showCloseBtn);
+
+      const stringButtons = OPEN_STRINGS.map((str, idx) => {
+        const fret = chord.frets[idx];
+        const note = getNoteAt(idx, fret);
+        const isMuted = fret < 0;
+        return `
+          <button
+            data-play-string="${idx}"
+            data-chord-id="${chord.id}"
+            class="flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all ${
+              isMuted
+                ? 'bg-[#17171b] border-studio-border/60 text-studio-muted opacity-70 hover:opacity-100'
+                : 'bg-studio-elevated border-studio-border hover:border-studio-amber hover:bg-[#2a2722] text-white'
+            }"
+            title="Прослушать ${str.num}-ю струну"
+          >
+            <span class="text-[10px] font-mono text-studio-muted">${str.label}</span>
+            <span class="text-xs font-bold ${isMuted ? 'text-rose-400' : 'text-studio-gold'} mt-0.5">${note.en}</span>
+            <span class="text-[10px] text-studio-muted truncate max-w-full">${isMuted ? '×' : (fret === 0 ? 'откр.' : fret + ' лад')}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl sm:text-3xl font-extrabold text-studio-gold tracking-tight">${chord.symbol}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-studio-amber/15 text-studio-amber border border-studio-amber/30">${chord.difficulty}</span>
+            </div>
+            <div class="text-sm sm:text-base font-semibold text-white mt-0.5">${chord.ru}</div>
+          </div>
+          ${showCloseBtn ? `
+            <button id="closeMobileDrawerBtn" class="p-2 rounded-xl bg-studio-elevated border border-studio-border text-studio-muted hover:text-white" aria-label="Закрыть панель аккорда">
+              ✕
+            </button>
+          ` : ''}
+        </div>
+
+        <!-- SVG схема грифа -->
+        <div class="bg-[#141417] rounded-2xl border border-studio-border/80 p-3 mb-3">
+          ${renderFretboardSVG(chord.id, { size: 'large', interactive: true })}
+          <div class="text-[11px] text-center text-studio-muted mt-1">
+            Нажми на любую струну на схеме или ниже, чтобы проверить её звучание
+          </div>
+        </div>
+
+        <!-- Кнопки прослушивания -->
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <button data-play-chord="${chord.id}" data-play-mode="strum" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#e8a849] to-[#f5c36c] text-[#121214] font-bold text-xs sm:text-sm shadow-lg shadow-amber-900/25 hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+            <span>🔊</span><span>Прослушать</span>
+          </button>
+          <button data-play-chord="${chord.id}" data-play-mode="arpeggio" class="py-2.5 px-3 rounded-xl bg-studio-elevated border border-studio-border text-white font-semibold text-xs sm:text-sm hover:border-studio-amber active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+            <span>🎵</span><span>Перебором</span>
+          </button>
+        </div>
+
+        <!-- Пострунная проверка -->
+        <div class="mb-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-studio-muted font-semibold mb-1.5">Прослушать по одной струне (6 → 1):</div>
+          <div class="grid grid-cols-6 gap-1.5">
+            ${stringButtons}
+          </div>
+        </div>
+
+        <!-- Ноты аккорда -->
+        <div class="p-2.5 rounded-xl bg-[#16161a] border border-studio-border mb-3 text-xs">
+          <span class="text-studio-muted">Ноты аккорда:</span>
+          <span class="text-studio-gold font-semibold ml-1">${chord.notes}</span>
+        </div>
+
+        <!-- Пошаговая постановка пальцев -->
+        <div>
+          <div class="text-xs font-bold text-white uppercase tracking-wider mb-2">Как поставить пальцы:</div>
+          <ul class="space-y-1.5 text-xs sm:text-[13px] text-[#d7d7e0] leading-relaxed">
+            ${chord.instructions.map(step => `
+              <li class="flex items-start gap-2">
+                <span class="text-studio-amber mt-0.5">▸</span>
+                <span>${step}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. ВКЛАДКА 1: «ПУТЬ ПО ПЕСНЯМ» (СПИСОК И ЭКРАН ПЕСНИ)
+    // =========================================================================
+    function renderSongsListView() {
+      const levels = [
+        {
+          id: 1,
+          title: 'Уровень 1 — Старт',
+          subtitle: '5 легендарных 4-аккордных песен в открытых позициях',
+          badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+          accentBorder: 'hover:border-emerald-400/50'
+        },
+        {
+          id: 2,
+          title: 'Уровень 2 — Расширение',
+          subtitle: '5+ аккордов, знаменитый гитарный перебор и смена размера на 6/8',
+          badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+          accentBorder: 'hover:border-sky-400/50'
+        },
+        {
+          id: 3,
+          title: 'Уровень 3 — Переход к баррэ и выразительности',
+          subtitle: 'Септаккорд B7 и первый минорный аккорд с баррэ Cm',
+          badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          accentBorder: 'hover:border-amber-400/50'
+        }
+      ];
+
+      const completedCount = state.completedSongs.length;
+
+      return `
+        <div class="animate-in">
+          <!-- Приветственный баннер -->
+          <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1d1b] via-[#1c1c21] to-[#17171c] border border-studio-border p-6 sm:p-8 mb-8">
+            <div class="max-w-3xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-studio-amber/15 border border-studio-amber/30 text-studio-gold text-xs font-semibold mb-4">
+                <span>✨</span>
+                <span>Обучение без скучной зубрёжки — сразу на мировых хитах</span>
+              </div>
+              <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mb-3">
+                Выучи аккорды и начни играть любимые песни <span class="text-studio-amber">с первого вечера</span>
+              </h1>
+              <p class="text-sm sm:text-base text-studio-muted leading-relaxed mb-5">
+                Каждый аккорд здесь подписан <strong class="text-white">двойным названием</strong> — международным (<span class="text-studio-gold font-mono">Am</span>, <span class="text-studio-gold font-mono">G</span>, <span class="text-studio-gold font-mono">C</span>) и классическим русским (<span class="text-white">Ля минор, Соль мажор, До мажор</span>), чтобы ты запомнил их естественно прямо во время игры.
+              </p>
+              <div class="flex flex-wrap items-center gap-3">
+                <button data-open-song="knockin" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#e8a849] to-[#f5c36c] text-[#121214] font-bold text-sm shadow-lg shadow-amber-900/30 hover:brightness-110 transition">
+                  ▶ Начать с 1-й песни (Bob Dylan)
+                </button>
+                <button data-tab="trainer" class="px-4 py-2.5 rounded-xl bg-studio-elevated border border-studio-border text-sm font-semibold text-white hover:border-studio-amber/60 transition">
+                  📖 Шпаргалка нот за 1 минуту
+                </button>
+              </div>
+            </div>
+
+            <!-- Мини-статистика -->
+            <div class="mt-6 pt-5 border-t border-studio-border/80 flex flex-wrap items-center gap-6 text-xs text-studio-muted">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span>Изучено песен: <strong class="text-white">${completedCount} из ${SONGS.length}</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-studio-amber"></span>
+                <span>Живой звук гитары и метроном встроены</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                <span>Кликай на любой аккорд в тексте для подсказки</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Уровни с карточками песен -->
+          <div class="space-y-9">
+            ${levels.map(lvl => {
+              const lvlSongs = SONGS.filter(s => s.level === lvl.id);
+              return `
+                <section>
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border ${lvl.badgeClass} mb-1.5">
+                        ${lvl.title}
+                      </div>
+                      <p class="text-sm text-studio-muted">${lvl.subtitle}</p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${lvlSongs.map(song => {
+                      const isDone = state.completedSongs.includes(song.id);
+                      return `
+                        <article
+                          data-open-song="${song.id}"
+                          class="group cursor-pointer rounded-2xl bg-studio-card border ${isDone ? 'border-emerald-500/45' : 'border-studio-border'} ${lvl.accentBorder} p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 flex flex-col justify-between"
+                        >
+                          <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                              <span class="w-8 h-8 rounded-lg bg-studio-elevated border border-studio-border flex items-center justify-center text-xs font-extrabold text-studio-gold">
+                                #${song.number}
+                              </span>
+                              <div class="flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md bg-studio-elevated text-[11px] font-mono text-studio-muted">${song.bpm} BPM · ${song.timeSig}</span>
+                                ${isDone ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">✓ Изучено</span>` : ''}
+                              </div>
+                            </div>
+
+                            <div class="text-xs font-semibold text-studio-amber uppercase tracking-wider">${song.artist}</div>
+                            <h3 class="text-lg font-extrabold text-white group-hover:text-studio-gold transition mt-0.5 mb-2">${song.title}</h3>
+                            <p class="text-xs text-studio-muted leading-relaxed mb-4">${song.summary}</p>
+                          </div>
+
+                          <div>
+                            <div class="flex flex-wrap gap-1.5 mb-4">
+                              ${song.chords.map(cid => {
+                                const c = CHORDS[cid];
+                                return `
+                                  <span class="px-2 py-1 rounded-lg bg-[#16161a] border border-studio-border text-[11px] font-semibold">
+                                    <span class="text-studio-gold font-bold">${c.symbol}</span>
+                                    <span class="text-studio-muted ml-1">${c.ruShort}</span>
+                                  </span>
+                                `;
+                              }).join('')}
+                            </div>
+
+                            <div class="flex items-center justify-between pt-3 border-t border-studio-border/70 text-xs font-bold text-studio-gold">
+                              <span>Открыть разбор песни</span>
+                              <span class="group-hover:translate-x-1 transition-transform">→</span>
+                            </div>
+                          </div>
+                        </article>
+                      `;
+                    }).join('')}
+                  </div>
+                </section>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSongStudioView(song) {
+      const isDone = state.completedSongs.includes(song.id);
+      const resolvedChords = [...new Set(song.chords.map(c => resolveSongChord(c, song)))];
+      // Гарантируем, что в инспекторе выбран валидный аккорд этой песни
+      if (!resolvedChords.includes(state.inspectedChordId)) {
+        state.inspectedChordId = resolvedChords[0];
+      }
+
+      const levelBadgeStyle = song.level === 1
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : song.level === 2
+          ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+          : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+      // Точки долей метронома
+      const beatDotsHtml = Array.from({ length: song.beatsPerBar }).map((_, i) => `
+        <span class="beat-dot w-2.5 h-2.5 rounded-full ${i === 0 ? 'bg-studio-amber/40' : 'bg-studio-border'}"></span>
+      `).join('');
+
+      return `
+        <div class="animate-in">
+          <!-- Верхняя строка: Назад + Отметка изучено -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <button id="backToSongsBtn" class="px-3.5 py-2 rounded-xl bg-studio-card border border-studio-border text-xs sm:text-sm font-semibold text-white hover:border-studio-amber/60 transition flex items-center gap-2">
+              <span>←</span><span>Ко всем песням</span>
+            </button>
+            <button id="toggleSongDoneBtn" data-song-id="${song.id}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-2 ${
+              isDone
+                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30'
+                : 'bg-studio-card border-studio-border text-studio-muted hover:text-white hover:border-emerald-400/50'
+            }">
+              <span>${isDone ? '✓' : '○'}</span>
+              <span>${isDone ? 'Песня изучена' : 'Отметить как изученную'}</span>
+            </button>
+          </div>
+
+          <!-- Шапка песни -->
+          <section class="rounded-3xl bg-studio-card border border-studio-border p-5 sm:p-6 mb-5">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${levelBadgeStyle}">${song.levelTitle}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-studio-elevated text-studio-gold border border-studio-border">Темп: ${song.bpm} BPM</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-studio-elevated text-studio-muted border border-studio-border">Размер: ${song.timeSig}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              ${song.artist} — <span class="text-studio-gold">${song.title}</span>
+            </h1>
+            <p class="text-sm text-studio-muted mt-1.5 mb-5">${song.summary}</p>
+
+            <!-- Интерактивные мини-карточки всех аккордов песни -->
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-studio-muted">Аккорды этой песни (нажми, чтобы услышать и разобрать):</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+              ${resolvedChords.map(cid => {
+                const c = CHORDS[cid];
+                const isSelected = state.inspectedChordId === cid;
+                return `
+                  <div
+                    data-inspect-chord="${cid}"
+                    class="cursor-pointer rounded-2xl p-2.5 border transition-all flex flex-col items-center text-center ${
+                      isSelected
+                        ? 'bg-[#25211a] border-studio-amber shadow-lg shadow-amber-900/20'
+                        : 'bg-[#16161a] border-studio-border hover:border-studio-amber/50'
+                    }"
+                  >
+                    <div class="w-full flex items-center justify-between mb-1 px-1">
+                      <span class="text-base font-extrabold text-studio-gold">${c.symbol}</span>
+                      <button
+                        data-play-chord="${cid}"
+                        data-play-mode="strum"
+                        class="w-7 h-7 rounded-lg bg-studio-elevated hover:bg-studio-amber hover:text-[#121214] text-studio-gold flex items-center justify-center text-xs transition"
+                        title="Прослушать ${c.symbol}"
+                      >▶</button>
+                    </div>
+                    <div class="text-[11px] font-medium text-white/90 leading-tight mb-1.5 min-h-[1.6rem] flex items-center">${c.ruShort}</div>
+                    ${renderFretboardSVG(cid, { size: 'mini' })}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- ПАНЕЛЬ ИНСТРУМЕНТОВ ПЕСНИ: РЕЖИМ ПОДПИСЕЙ, УПРОЩЕНИЕ F/B, МЕТРОНОМ, АВТОПРОКРУТКА -->
+          <section class="rounded-2xl bg-studio-card border border-studio-border p-4 mb-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- Переключатель двойных названий -->
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-studio-muted">Аккорды над текстом:</span>
+                <div class="inline-flex bg-[#141418] p-1 rounded-xl border border-studio-border">
+                  <button data-chord-mode="detailed" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    state.chordDisplayMode === 'detailed'
+                      ? 'bg-studio-amber text-[#121214]'
+                      : 'text-studio-muted hover:text-white'
+                  }">
+                    Подробно (Am · Ля минор)
+                  </button>
+                  <button data-chord-mode="letters" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    state.chordDisplayMode === 'letters'
+                      ? 'bg-studio-amber text-[#121214]'
+                      : 'text-studio-muted hover:text-white'
+                  }">
+                    Только буквы (Am)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Спецпереключатель упрощённого F или B7/B -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${song.hasEasyF ? `
+                  <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#16161a] border ${state.easyFEnabled ? 'border-emerald-400/60 bg-emerald-500/10' : 'border-studio-border'} cursor-pointer select-none">
+                    <input id="easyFToggle" type="checkbox" ${state.easyFEnabled ? 'checked' : ''} class="w-4 h-4 accent-[#e8a849] rounded cursor-pointer" />
+                    <span class="text-xs font-semibold ${state.easyFEnabled ? 'text-emerald-300' : 'text-white'}">Упрощённый F без баррэ (Fmaj7)</span>
+                  </label>
+                ` : ''}
+
+                ${song.hasB7Toggle ? `
+                  <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#16161a] border ${state.useBarreBInCreep ? 'border-studio-amber/60 bg-studio-amber/10' : 'border-studio-border'} cursor-pointer select-none">
+                    <input id="barreBToggle" type="checkbox" ${state.useBarreBInCreep ? 'checked' : ''} class="w-4 h-4 accent-[#e8a849] rounded cursor-pointer" />
+                    <span class="text-xs font-semibold text-white">Заменить B7 на полный баррэ B</span>
+                  </label>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Вторая строка инструментов: Метроном + Автопрокрутка -->
+            <div class="pt-3 border-t border-studio-border/70 grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <!-- МЕТРОНОМ -->
+              <div class="flex flex-wrap items-center gap-3 bg-[#151519] rounded-xl p-3 border border-studio-border/80">
+                <button id="metroToggleBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-studio-amber text-[#121214] hover:bg-studio-gold transition flex items-center gap-1.5">
+                  <span>▶</span><span>Метроном</span>
+                </button>
+
+                <div class="flex items-center gap-1.5 px-2" aria-label="Пульсация долей">
+                  ${beatDotsHtml}
+                </div>
+
+                <div class="flex items-center gap-2 flex-1 min-w-[150px]">
+                  <span id="metroBpmLabel" class="text-xs font-mono font-bold text-studio-gold w-16">${state.metroBpm} BPM</span>
+                  <input id="metroBpmSlider" type="range" min="35" max="160" value="${state.metroBpm}" class="flex-1 h-1.5 cursor-pointer" />
+                </div>
+
+                <div class="flex items-center gap-1">
+                  <button data-bpm-pct="0.5" class="px-2 py-1 rounded-lg bg-studio-elevated hover:bg-studio-border text-[11px] font-semibold text-studio-muted hover:text-white transition" title="Половинный темп">50%</button>
+                  <button data-bpm-pct="0.75" class="px-2 py-1 rounded-lg bg-studio-elevated hover:bg-studio-border text-[11px] font-semibold text-studio-muted hover:text-white transition" title="Тренировочный темп">75%</button>
+                  <button data-bpm-pct="1" class="px-2 py-1 rounded-lg bg-studio-elevated hover:bg-studio-border text-[11px] font-semibold text-studio-gold transition" title="Оригинальный темп">100%</button>
+                </div>
+              </div>
+
+              <!-- АВТОПРОКРУТКА -->
+              <div class="flex flex-wrap items-center gap-3 bg-[#151519] rounded-xl p-3 border border-studio-border/80">
+                <button id="autoScrollBtn" class="px-3 py-2 rounded-xl text-xs font-bold bg-studio-elevated text-white border border-studio-border hover:border-studio-amber/60 transition flex items-center gap-1.5">
+                  <span>⏬</span><span>Автопрокрутка</span>
+                </button>
+                <div class="flex items-center gap-2 flex-1 min-w-[150px]">
+                  <span class="text-xs text-studio-muted whitespace-nowrap">Скорость: <strong id="scrollSpeedLabel" class="text-studio-gold">${state.autoScrollSpeed}</strong></span>
+                  <input id="scrollSpeedSlider" type="range" min="1" max="10" value="${state.autoScrollSpeed}" class="flex-1 h-1.5 cursor-pointer" />
+                </div>
+                <span class="text-[11px] text-studio-muted hidden sm:inline">Руки свободны для гитары</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- БОЙ / ПЕРЕБОР И СОВЕТ НОВИЧКУ -->
+          <section class="rounded-2xl bg-studio-card border border-studio-border p-4 sm:p-5 mb-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7">
+              <div class="text-xs font-bold uppercase tracking-wider text-studio-amber mb-2">🎸 ${song.patternTitle}</div>
+              <div class="grid gap-1.5" style="grid-template-columns: repeat(${song.patternSteps.length}, minmax(0, 1fr));">
+                ${song.patternSteps.map(st => `
+                  <div class="rounded-xl bg-[#151519] border ${st.accent ? 'border-studio-amber/50' : 'border-studio-border'} py-2 px-1 text-center">
+                    <div class="text-base sm:text-lg font-extrabold ${
+                      st.action === '·' ? 'text-studio-border' : (st.accent ? 'text-studio-gold' : 'text-white')
+                    }">${st.action}</div>
+                    <div class="text-[11px] font-mono text-studio-muted mt-0.5">${st.count}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-[#171614] rounded-xl border border-studio-amber/25 p-3.5 flex flex-col justify-center">
+              <div class="text-xs font-bold text-studio-gold mb-1">💡 Совет по переходам в этой песне:</div>
+              <p class="text-xs sm:text-[13px] text-[#dcdce6] leading-relaxed">${song.tip}</p>
+            </div>
+          </section>
+
+          <!-- ДВУХКОЛОНОЧНЫЙ МАКЕТ: ТЕКСТ ПЕСНИ СЛЕВА + ИНСПЕКТОР АККОРДА СПРАВА -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Текст песни с аккордами над словами -->
+            <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+              ${song.sections.map(sec => `
+                <section class="rounded-2xl bg-studio-card border border-studio-border p-5 sm:p-6">
+                  <div class="inline-block px-3 py-1 rounded-lg bg-studio-elevated border border-studio-border text-xs font-bold uppercase tracking-wider text-studio-amber mb-4">
+                    ${sec.label}
+                  </div>
+                  <div>
+                    ${sec.lines.map(line => `
+                      <div class="lyric-line">
+                        ${line.map(seg => {
+                          const resolvedId = resolveSongChord(seg.chord, song);
+                          const chordObj = resolvedId ? CHORDS[resolvedId] : null;
+                          const isActive = resolvedId && resolvedId === state.inspectedChordId;
+                          return `
+                            <span class="lyric-seg">
+                              <span class="lyric-chord-slot">
+                                ${chordObj ? `
+                                  <button
+                                    type="button"
+                                    data-inspect-chord="${chordObj.id}"
+                                    data-open-drawer="true"
+                                    title="${chordObj.symbol} — ${chordObj.ru} (нажми для схемы и звука)"
+                                    class="chord-pill-inline ${isActive ? 'active-chord-pill' : ''}"
+                                  >
+                                    <span>${chordObj.symbol}</span>
+                                    ${state.chordDisplayMode === 'detailed' ? `<span class="ru-sub">· ${chordObj.ruShort}</span>` : ''}
+                                  </button>
+                                ` : ''}
+                              </span>
+                              <span class="lyric-text">${seg.text || '\u00A0'}</span>
+                            </span>
+                          `;
+                        }).join('')}
+                      </div>
+                    `).join('')}
+                  </div>
+                </section>
+              `).join('')}
+
+              <!-- Навигация к следующей песне -->
+              ${(() => {
+                const idx = SONGS.findIndex(s => s.id === song.id);
+                const nextSong = SONGS[idx + 1];
+                if (!nextSong) return '';
+                return `
+                  <div class="rounded-2xl bg-gradient-to-r from-[#1e1b16] to-studio-card border border-studio-amber/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div class="text-xs font-semibold text-studio-amber uppercase tracking-wider">Следующий шаг обучения</div>
+                      <div class="text-base font-bold text-white mt-0.5">#${nextSong.number}. ${nextSong.artist} — ${nextSong.title}</div>
+                    </div>
+                    <button data-open-song="${nextSong.id}" class="px-4 py-2.5 rounded-xl bg-studio-amber text-[#121214] font-bold text-sm hover:bg-studio-gold transition whitespace-nowrap">
+                      Перейти к следующей →
+                    </button>
+                  </div>
+                `;
+              })()}
+            </div>
+
+            <!-- Закреплённая правая панель инспектора аккорда (Desktop) -->
+            <aside class="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-24">
+              <div id="desktopChordInspector" class="rounded-3xl bg-studio-card border border-studio-border p-5 shadow-2xl shadow-black/40">
+                ${renderChordInspectorHTML(state.inspectedChordId)}
+              </div>
+            </aside>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. ВКЛАДКА 2: «СЛОВАРЬ АККОРДОВ И ГРИФ»
+    // =========================================================================
+    function renderChordsDictionaryView() {
+      const filters = [
+        { id: 'all', label: `Все (${CHORD_LIST.length})` },
+        { id: 'open', label: 'Простые открытые' },
+        { id: 'barre', label: 'Баррэ' },
+        { id: 'accidental', label: 'Диезы (#) и бемоли (b)' },
+        { id: 'seventh', label: 'Септаккорды (7)' }
+      ];
+
+      const q = state.dictSearch.trim().toLowerCase();
+      const filtered = CHORD_LIST.filter(c => {
+        const matchFilter = state.dictFilter === 'all' || c.categories.includes(state.dictFilter);
+        const matchQuery = !q ||
+          c.symbol.toLowerCase().includes(q) ||
+          c.ru.toLowerCase().includes(q) ||
+          c.notes.toLowerCase().includes(q);
+        return matchFilter && matchQuery;
+      });
+
+      if (filtered.length > 0 && !filtered.some(c => c.id === state.dictSelectedChordId)) {
+        state.dictSelectedChordId = filtered[0].id;
+      }
+
+      return `
+        <div class="animate-in">
+          <div class="mb-6">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Словарь аккордов и <span class="text-studio-amber">интерактивный гриф</span>
+            </h1>
+            <p class="text-sm text-studio-muted mt-1">
+              Выбирай любой аккорд, изучай постановку каждого пальца, разбирайся с диезами (#), бемолями (b) и баррэ, и слушай звучание каждой струны.
+            </p>
+          </div>
+
+          <!-- Панель фильтров и поиска -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+            <div class="flex flex-wrap gap-1.5">
+              ${filters.map(f => `
+                <button data-dict-filter="${f.id}" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                  state.dictFilter === f.id
+                    ? 'bg-studio-amber text-[#121214] border-studio-gold'
+                    : 'bg-studio-card text-studio-muted border-studio-border hover:text-white hover:border-studio-amber/50'
+                }">
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="relative w-full md:w-64">
+              <input
+                id="dictSearchInput"
+                type="text"
+                value="${state.dictSearch}"
+                placeholder="Поиск: F#m, Ля минор, бемоль..."
+                class="w-full px-3.5 py-2 rounded-xl bg-studio-card border border-studio-border text-sm text-white placeholder-studio-muted focus:outline-none focus:border-studio-amber"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Сетка карточек аккордов -->
+            <div class="lg:col-span-7">
+              ${filtered.length === 0 ? `
+                <div class="rounded-2xl bg-studio-card border border-studio-border p-8 text-center text-studio-muted">
+                  По запросу «${state.dictSearch}» аккорды не найдены. Попробуй сбросить фильтр.
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  ${filtered.map(c => {
+                    const isSelected = state.dictSelectedChordId === c.id;
+                    const hasBarre = Boolean(c.barre);
+                    return `
+                      <button
+                        data-dict-select="${c.id}"
+                        class="text-left rounded-2xl p-3.5 border transition-all ${
+                          isSelected
+                            ? 'bg-[#25211a] border-studio-amber shadow-lg shadow-amber-900/20 scale-[1.01]'
+                            : 'bg-studio-card border-studio-border hover:border-studio-amber/50 hover:bg-studio-elevated/60'
+                        }"
+                      >
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                          <span class="text-xl font-extrabold text-studio-gold">${c.symbol}</span>
+                          ${hasBarre ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">Баррэ</span>` : ''}
+                        </div>
+                        <div class="text-xs font-semibold text-white leading-snug mb-1.5">${c.ru}</div>
+                        <div class="text-[11px] text-studio-muted">${c.mood}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Крупный просмотрщик выбранного аккорда -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24">
+              <div id="dictInspectorPanel" class="rounded-3xl bg-studio-card border border-studio-border p-5 sm:p-6 shadow-2xl shadow-black/40">
+                ${renderChordInspectorHTML(state.dictSelectedChordId)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. ВКЛАДКА 3: «ШПАРГАЛКА НОТ И ТРЕНАЖЁР»
+    // =========================================================================
+    const NOTE_CHEATSHEET = [
+      { letter: 'C', ru: 'До', freq: 261.63, chord: 'C' },
+      { letter: 'D', ru: 'Ре', freq: 293.66, chord: 'D' },
+      { letter: 'E', ru: 'Ми', freq: 329.63, chord: 'E' },
+      { letter: 'F', ru: 'Фа', freq: 349.23, chord: 'F' },
+      { letter: 'G', ru: 'Соль', freq: 392.00, chord: 'G' },
+      { letter: 'A', ru: 'Ля', freq: 440.00, chord: 'A' },
+      { letter: 'B (H)', ru: 'Си', freq: 493.88, chord: 'B7' }
+    ];
+
+    function generateQuizQuestion() {
+      const modes = ['enToRu', 'ruToEn', 'diagram'];
+      const actualMode = state.quizMode === 'mix'
+        ? modes[Math.floor(Math.random() * modes.length)]
+        : state.quizMode;
+
+      // Исключаем Fmaj7 с длинным названием из квиза, чтобы варианты были чёткими и чистыми
+      const pool = CHORD_LIST.filter(c => c.id !== 'Fmaj7');
+      const target = pool[Math.floor(Math.random() * pool.length)];
+
+      // Подбираем 3 уникальных отвлекающих варианта
+      const distractors = [];
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      for (const item of shuffled) {
+        if (item.id !== target.id && distractors.length < 3) {
+          distractors.push(item);
+        }
+      }
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+      state.quizQuestion = {
+        mode: actualMode,
+        target,
+        options
+      };
+      state.quizAnsweredId = null;
+    }
+
+    function renderTrainerView() {
+      if (!state.quizQuestion) {
+        generateQuizQuestion();
+      }
+      const q = state.quizQuestion;
+      const answered = state.quizAnsweredId !== null;
+      const isCorrect = state.quizAnsweredId === q.target.id;
+
+      const quizModes = [
+        { id: 'mix', label: 'Микс (все виды)' },
+        { id: 'enToRu', label: 'Буква → Русское название' },
+        { id: 'ruToEn', label: 'Русское название → Буква' },
+        { id: 'diagram', label: 'Угадай по грифу' }
+      ];
+
+      return `
+        <div class="animate-in space-y-8">
+          <!-- БЛОК 1: ШПАРГАЛКА НОТ -->
+          <section class="rounded-3xl bg-studio-card border border-studio-border p-5 sm:p-7">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                  Шпаргалка нот и <span class="text-studio-amber">расшифровка обозначений</span>
+                </h1>
+                <p class="text-sm text-studio-muted mt-1">
+                  Нажми на любую карточку ноты, чтобы услышать её звучание на гитаре.
+                </p>
+              </div>
+            </div>
+
+            <!-- 7 карточек нот -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-5">
+              ${NOTE_CHEATSHEET.map(n => `
+                <button
+                  data-play-note-freq="${n.freq}"
+                  class="group rounded-2xl bg-[#16161a] border border-studio-border hover:border-studio-amber p-3.5 text-center transition-all hover:-translate-y-0.5 active:scale-95"
+                >
+                  <div class="text-2xl font-extrabold text-studio-gold group-hover:scale-110 transition-transform">${n.letter}</div>
+                  <div class="text-sm font-bold text-white mt-1">${n.ru}</div>
+                  <div class="text-[10px] text-studio-muted mt-1">🔊 послушать</div>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Мнемоническое правило -->
+            <div class="rounded-2xl bg-gradient-to-r from-[#231d14] to-[#1a1816] border border-studio-amber/40 p-4 sm:p-5 mb-6">
+              <div class="text-sm font-extrabold text-studio-gold mb-1.5">⚡ Как запомнить все 7 букв ровно за 1 минуту:</div>
+              <p class="text-xs sm:text-sm text-[#e5e5ee] leading-relaxed">
+                Запомни всего <strong>одну</strong> опорную пару: <span class="px-1.5 py-0.5 rounded bg-studio-amber/20 text-studio-gold font-bold">A = Ля</span>. А дальше просто иди по английскому алфавиту вверх от «Ля»:
+                <span class="block mt-2 font-mono text-xs sm:text-sm text-white bg-[#121214]/70 rounded-xl px-3 py-2 border border-studio-border">
+                  A (Ля) → B (Си) → C (До) → D (Ре) → E (Ми) → F (Фа) → G (Соль)
+                </span>
+                <span class="block mt-2 text-xs text-studio-muted">
+                  * Примечание про B и H: во всём мире сегодня пишут <strong class="text-white">B = Си</strong>, а <strong class="text-white">Bb = Си-бемоль</strong>. В старых песенниках иногда встречается буква <strong class="text-white">H</strong> — это та же нота Си.
+                </span>
+              </p>
+            </div>
+
+            <!-- Объяснение символов: мажор, минор, #, b, 7 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div class="rounded-2xl bg-[#16161a] border border-studio-border p-4 flex flex-col justify-between">
+                <div>
+                  <div class="text-lg font-extrabold text-studio-gold mb-1">C, G, D</div>
+                  <div class="text-xs font-bold text-white mb-1">Просто буква = Мажор</div>
+                  <p class="text-xs text-studio-muted leading-relaxed">Звучит светло, открыто и радостно. Если рядом с буквой нет значков — это всегда мажор.</p>
+                </div>
+                <button data-play-chord="C" data-play-mode="strum" class="mt-3 py-1.5 px-2.5 rounded-lg bg-studio-elevated hover:bg-studio-amber hover:text-[#121214] text-xs font-semibold text-studio-gold transition">🔊 Послушать C</button>
+              </div>
+
+              <div class="rounded-2xl bg-[#16161a] border border-studio-border p-4 flex flex-col justify-between">
+                <div>
+                  <div class="text-lg font-extrabold text-sky-300 mb-1">Am, Em, Dm</div>
+                  <div class="text-xs font-bold text-white mb-1">Буква + m = Минор</div>
+                  <p class="text-xs text-studio-muted leading-relaxed">Маленькая «m» (minor) делает аккорд грустным, лиричным и глубоким.</p>
+                </div>
+                <button data-play-chord="Am" data-play-mode="strum" class="mt-3 py-1.5 px-2.5 rounded-lg bg-studio-elevated hover:bg-studio-amber hover:text-[#121214] text-xs font-semibold text-studio-gold transition">🔊 Послушать Am</button>
+              </div>
+
+              <div class="rounded-2xl bg-[#16161a] border border-studio-border p-4 flex flex-col justify-between">
+                <div>
+                  <div class="text-lg font-extrabold text-emerald-300 mb-1">F#m, G#m</div>
+                  <div class="text-xs font-bold text-white mb-1">Знак # = Диез</div>
+                  <p class="text-xs text-studio-muted leading-relaxed">Повышает аккорд на полтона — то есть сдвигай аппликатуру на <strong>1 лад выше</strong> (к корпусу гитары).</p>
+                </div>
+                <button data-play-chord="F#m" data-play-mode="strum" class="mt-3 py-1.5 px-2.5 rounded-lg bg-studio-elevated hover:bg-studio-amber hover:text-[#121214] text-xs font-semibold text-studio-gold transition">🔊 Послушать F#m</button>
+              </div>
+
+              <div class="rounded-2xl bg-[#16161a] border border-studio-border p-4 flex flex-col justify-between">
+                <div>
+                  <div class="text-lg font-extrabold text-rose-300 mb-1">Bb</div>
+                  <div class="text-xs font-bold text-white mb-1">Знак b = Бемоль</div>
+                  <p class="text-xs text-studio-muted leading-relaxed">Понижает аккорд на полтона — то есть сдвигай на <strong>1 лад ниже</strong> (к колкам). Bb — на лад ниже B.</p>
+                </div>
+                <button data-play-chord="Bb" data-play-mode="strum" class="mt-3 py-1.5 px-2.5 rounded-lg bg-studio-elevated hover:bg-studio-amber hover:text-[#121214] text-xs font-semibold text-studio-gold transition">🔊 Послушать Bb</button>
+              </div>
+
+              <div class="rounded-2xl bg-[#16161a] border border-studio-border p-4 flex flex-col justify-between">
+                <div>
+                  <div class="text-lg font-extrabold text-purple-300 mb-1">B7, A7, E7</div>
+                  <div class="text-xs font-bold text-white mb-1">Цифра 7 = Септаккорд</div>
+                  <p class="text-xs text-studio-muted leading-relaxed">Добавляет 4-ю ноту, создавая блюзовый оттенок и приятное напряжение перед переходом.</p>
+                </div>
+                <button data-play-chord="B7" data-play-mode="strum" class="mt-3 py-1.5 px-2.5 rounded-lg bg-studio-elevated hover:bg-studio-amber hover:text-[#121214] text-xs font-semibold text-studio-gold transition">🔊 Послушать B7</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- БЛОК 2: ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР (КВИЗ) -->
+          <section class="rounded-3xl bg-studio-card border border-studio-border p-5 sm:p-7">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white">🎯 Интерактивный тренажёр аккордов</h2>
+                <p class="text-xs sm:text-sm text-studio-muted mt-0.5">Проверь себя: при каждом ответе проигрывается звук правильного аккорда!</p>
+              </div>
+
+              <!-- Счётчики серии -->
+              <div class="flex items-center gap-2.5">
+                <div class="px-3.5 py-2 rounded-xl bg-[#16161a] border border-studio-border text-center">
+                  <div class="text-[10px] uppercase text-studio-muted font-semibold">Серия</div>
+                  <div class="text-lg font-extrabold text-studio-gold">🔥 ${state.quizStreak}</div>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-[#16161a] border border-studio-border text-center">
+                  <div class="text-[10px] uppercase text-studio-muted font-semibold">Рекорд</div>
+                  <div class="text-lg font-extrabold text-emerald-400">🏆 ${state.quizBestStreak}</div>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-[#16161a] border border-studio-border text-center">
+                  <div class="text-[10px] uppercase text-studio-muted font-semibold">Точность</div>
+                  <div class="text-lg font-extrabold text-white">${
+                    state.quizTotalAnswered > 0 ? Math.round((state.quizTotalCorrect / state.quizTotalAnswered) * 100) + '%' : '—'
+                  }</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Переключатель режима квиза -->
+            <div class="flex flex-wrap gap-1.5 mb-6">
+              ${quizModes.map(m => `
+                <button data-quiz-mode="${m.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                  state.quizMode === m.id
+                    ? 'bg-studio-amber text-[#121214] border-studio-gold'
+                    : 'bg-[#16161a] text-studio-muted border-studio-border hover:text-white'
+                }">
+                  ${m.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Карточка текущего вопроса -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-[#151519] rounded-2xl border border-studio-border p-5 sm:p-6">
+              <!-- Условие вопроса -->
+              <div class="lg:col-span-5 text-center">
+                ${q.mode === 'enToRu' ? `
+                  <div class="text-xs uppercase tracking-wider text-studio-muted font-semibold mb-2">Как называется этот аккорд по-русски?</div>
+                  <div class="text-5xl sm:text-6xl font-extrabold text-studio-gold tracking-tight py-6">${q.target.symbol}</div>
+                ` : q.mode === 'ruToEn' ? `
+                  <div class="text-xs uppercase tracking-wider text-studio-muted font-semibold mb-2">Какая буква соответствует этому аккорду?</div>
+                  <div class="text-2xl sm:text-3xl font-extrabold text-white py-8 px-2">${q.target.ru}</div>
+                ` : `
+                  <div class="text-xs uppercase tracking-wider text-studio-muted font-semibold mb-2">Какой аккорд показан на грифе?</div>
+                  <div class="max-w-[205px] mx-auto">
+                    ${renderFretboardSVG(q.target.id, { size: 'large' })}
+                  </div>
+                `}
+
+                <button data-play-chord="${q.target.id}" data-play-mode="strum" class="mt-2 px-3.5 py-1.5 rounded-xl bg-studio-elevated border border-studio-border text-xs font-semibold text-studio-gold hover:border-studio-amber transition">
+                  🔊 Подсказка звуком
+                </button>
+              </div>
+
+              <!-- 4 варианта ответа -->
+              <div class="lg:col-span-7 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${q.options.map(opt => {
+                    let label = '';
+                    if (q.mode === 'enToRu') label = opt.ru;
+                    else if (q.mode === 'ruToEn') label = opt.symbol;
+                    else label = `${opt.symbol} · ${opt.ru}`;
+
+                    let btnClass = 'bg-studio-card border-studio-border text-white hover:border-studio-amber hover:bg-studio-elevated';
+                    if (answered) {
+                      if (opt.id === q.target.id) {
+                        btnClass = 'bg-emerald-500/20 border-emerald-400 text-emerald-200';
+                      } else if (opt.id === state.quizAnsweredId) {
+                        btnClass = 'bg-rose-500/20 border-rose-400 text-rose-200';
+                      } else {
+                        btnClass = 'bg-studio-card/50 border-studio-border/50 text-studio-muted opacity-60';
+                      }
+                    }
+
+                    return `
+                      <button
+                        data-quiz-answer="${opt.id}"
+                        ${answered ? 'disabled' : ''}
+                        class="p-4 rounded-2xl border text-left font-bold text-sm sm:text-base transition-all ${btnClass} ${!answered ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'}"
+                      >
+                        ${label}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Обратная связь после ответа -->
+                ${answered ? `
+                  <div class="mt-4 p-4 rounded-2xl border ${isCorrect ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-rose-500/10 border-rose-500/40'} flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in">
+                    <div>
+                      <div class="text-sm font-extrabold ${isCorrect ? 'text-emerald-300' : 'text-rose-300'}">
+                        ${isCorrect ? '✓ Верно! Отличный слух и память.' : '✕ Не совсем — запомни правильный вариант:'}
+                      </div>
+                      <div class="text-xs text-white mt-1">
+                        <strong class="text-studio-gold">${q.target.symbol}</strong> — ${q.target.ru} (${q.target.notes})
+                      </div>
+                    </div>
+                    <button id="nextQuizBtn" class="px-4 py-2.5 rounded-xl bg-studio-amber text-[#121214] font-bold text-xs sm:text-sm hover:bg-studio-gold transition whitespace-nowrap">
+                      Следующий вопрос →
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. ГЛАВНЫЙ РЕНДЕР И ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+    // =========================================================================
+    function updateNavActiveState() {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center justify-center gap-2 ${
+          isCurrent
+            ? 'bg-studio-amber text-[#121214] shadow-md shadow-amber-900/30'
+            : 'text-studio-muted hover:text-white hover:bg-studio-elevated/70'
+        }`;
+      });
+    }
+
+    function updateMobileDrawer() {
+      const drawer = document.getElementById('mobileChordDrawer');
+      const content = document.getElementById('mobileChordDrawerContent');
+      if (!drawer || !content) return;
+
+      const shouldShow = state.activeTab === 'songs' && state.selectedSongId && state.mobileDrawerOpen;
+      if (shouldShow) {
+        content.innerHTML = renderChordInspectorHTML(state.inspectedChordId, { showCloseBtn: true });
+        drawer.classList.remove('translate-y-full');
+        drawer.classList.add('translate-y-0');
+      } else {
+        drawer.classList.remove('translate-y-0');
+        drawer.classList.add('translate-y-full');
+      }
+    }
+
+    function renderApp() {
+      const root = document.getElementById('appRoot');
+      if (!root) return;
+
+      updateNavActiveState();
+      updateProgressBadges();
+
+      if (state.activeTab === 'songs') {
+        if (state.selectedSongId) {
+          const song = SONGS.find(s => s.id === state.selectedSongId);
+          if (song) {
+            root.innerHTML = renderSongStudioView(song);
+            updateMetronomeVisuals();
+            updateAutoScrollButton();
+          } else {
+            state.selectedSongId = null;
+            root.innerHTML = renderSongsListView();
+          }
+        } else {
+          root.innerHTML = renderSongsListView();
+        }
+      } else if (state.activeTab === 'chords') {
+        root.innerHTML = renderChordsDictionaryView();
+      } else if (state.activeTab === 'trainer') {
+        root.innerHTML = renderTrainerView();
+      }
+
+      updateMobileDrawer();
+      bindDynamicInputs();
+    }
+
+    // Привязка ползунков и текстовых инпутов после рендера
+    function bindDynamicInputs() {
+      const bpmSlider = document.getElementById('metroBpmSlider');
+      if (bpmSlider) {
+        bpmSlider.addEventListener('input', (e) => {
+          state.metroBpm = parseInt(e.target.value, 10);
+          const lbl = document.getElementById('metroBpmLabel');
+          if (lbl) lbl.textContent = `${state.metroBpm} BPM`;
+          if (state.metroRunning) {
+            const song = SONGS.find(s => s.id === state.selectedSongId);
+            startMetronome(song ? song.beatsPerBar : 4);
+          }
+        });
+      }
+
+      const speedSlider = document.getElementById('scrollSpeedSlider');
+      if (speedSlider) {
+        speedSlider.addEventListener('input', (e) => {
+          state.autoScrollSpeed = parseInt(e.target.value, 10);
+          const lbl = document.getElementById('scrollSpeedLabel');
+          if (lbl) lbl.textContent = state.autoScrollSpeed;
+        });
+      }
+
+      const easyF = document.getElementById('easyFToggle');
+      if (easyF) {
+        easyF.addEventListener('change', (e) => {
+          state.easyFEnabled = e.target.checked;
+          if (state.easyFEnabled && state.inspectedChordId === 'F') {
+            state.inspectedChordId = 'Fmaj7';
+          } else if (!state.easyFEnabled && state.inspectedChordId === 'Fmaj7') {
+            state.inspectedChordId = 'F';
+          }
+          renderApp();
+          showToast(state.easyFEnabled ? 'Включён упрощённый Fmaj7 (без баррэ)' : 'Включён классический аккорд F с баррэ');
+        });
+      }
+
+      const barreB = document.getElementById('barreBToggle');
+      if (barreB) {
+        barreB.addEventListener('change', (e) => {
+          state.useBarreBInCreep = e.target.checked;
+          if (state.useBarreBInCreep && state.inspectedChordId === 'B7') {
+            state.inspectedChordId = 'B';
+          } else if (!state.useBarreBInCreep && state.inspectedChordId === 'B') {
+            state.inspectedChordId = 'B7';
+          }
+          renderApp();
+        });
+      }
+
+      const searchInput = document.getElementById('dictSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          const caret = e.target.selectionStart;
+          state.dictSearch = e.target.value;
+          renderApp();
+          const newInput = document.getElementById('dictSearchInput');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(caret, caret);
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 12. ЕДИНЫЙ ДЕЛЕГАТ СОБЫТИЙ (ЧИСТАЯ И НАДЁЖНАЯ ОБРАБОТКА КЛИКОВ И ТАПОВ)
+    // =========================================================================
+    document.addEventListener('click', (e) => {
+      // 1. Клик по логотипу → главная списка песен
+      if (e.target.closest('#logoBtn')) {
+        stopMetronome();
+        stopAutoScroll();
+        state.activeTab = 'songs';
+        state.selectedSongId = null;
+        state.mobileDrawerOpen = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderApp();
+        return;
+      }
+
+      // 2. Переключение вкладок навигации
+      const tabBtn = e.target.closest('[data-tab]');
+      if (tabBtn) {
+        stopMetronome();
+        stopAutoScroll();
+        state.activeTab = tabBtn.dataset.tab;
+        state.mobileDrawerOpen = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderApp();
+        return;
+      }
+
+      // 3. Клик по кнопке «Прослушать одну струну» (на SVG или под схемой)
+      const strBtn = e.target.closest('[data-play-string]');
+      if (strBtn) {
+        e.stopPropagation();
+        const sIdx = parseInt(strBtn.dataset.playString, 10);
+        const cid = strBtn.dataset.chordId;
+        AudioEngine.playSingleString(cid, sIdx);
+        return;
+      }
+
+      // 4. Клик по кнопке «Прослушать аккорд»
+      const playChordBtn = e.target.closest('[data-play-chord]');
+      if (playChordBtn) {
+        e.stopPropagation();
+        const cid = playChordBtn.dataset.playChord;
+        const mode = playChordBtn.dataset.playMode || 'strum';
+        AudioEngine.playChord(cid, mode);
+        return;
+      }
+
+      // 5. Клик по карточке ноты в шпаргалке
+      const noteFreqBtn = e.target.closest('[data-play-note-freq]');
+      if (noteFreqBtn) {
+        const freq = parseFloat(noteFreqBtn.dataset.playNoteFreq);
+        AudioEngine.playFrequency(freq, 0, 0.8);
+        return;
+      }
+
+      // 6. Открытие песни из списка или кнопки «Следующая»
+      const openSongEl = e.target.closest('[data-open-song]');
+      if (openSongEl) {
+        const songId = openSongEl.dataset.openSong;
+        const song = SONGS.find(s => s.id === songId);
+        if (song) {
+          stopMetronome();
+          stopAutoScroll();
+          state.activeTab = 'songs';
+          state.selectedSongId = song.id;
+          state.metroBpm = song.bpm;
+          state.inspectedChordId = resolveSongChord(song.chords[0], song);
+          state.mobileDrawerOpen = false;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          renderApp();
+        }
+        return;
+      }
+
+      // 7. Кнопка «Назад ко всем песням»
+      if (e.target.closest('#backToSongsBtn')) {
+        stopMetronome();
+        stopAutoScroll();
+        state.selectedSongId = null;
+        state.mobileDrawerOpen = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        renderApp();
+        return;
+      }
+
+      // 8. Отметка «Изучено» для песни (localStorage)
+      const doneBtn = e.target.closest('#toggleSongDoneBtn');
+      if (doneBtn) {
+        const sid = doneBtn.dataset.songId;
+        if (state.completedSongs.includes(sid)) {
+          state.completedSongs = state.completedSongs.filter(id => id !== sid);
+          showToast('Отметка «Изучено» снята');
+        } else {
+          state.completedSongs.push(sid);
+          showToast('Отлично! Песня отмечена как изученная 🎸');
+        }
+        saveCompletedSongs(state.completedSongs);
+        renderApp();
+        return;
+      }
+
+      // 9. Клик по аккорду в тексте или в шапке песни -> открыть в инспекторе и сыграть
+      const inspectEl = e.target.closest('[data-inspect-chord]');
+      if (inspectEl) {
+        const cid = inspectEl.dataset.inspectChord;
+        state.inspectedChordId = cid;
+        AudioEngine.playChord(cid, 'strum');
+
+        // На мобильном открываем нижнюю панель, на десктопе мягко обновляем правый блок без сброса скролла
+        if (window.innerWidth < 1024) {
+          state.mobileDrawerOpen = true;
+          updateMobileDrawer();
+        }
+        const desktopPanel = document.getElementById('desktopChordInspector');
+        if (desktopPanel) {
+          desktopPanel.innerHTML = renderChordInspectorHTML(cid);
+        }
+        // Подсвечиваем активные аккорды в тексте и шапке без полного перерендера страницы
+        document.querySelectorAll('.chord-pill-inline').forEach(btn => {
+          btn.classList.toggle('active-chord-pill', btn.dataset.inspectChord === cid);
+        });
+        document.querySelectorAll('[data-inspect-chord]:not(.chord-pill-inline)').forEach(card => {
+          const isMatch = card.dataset.inspectChord === cid;
+          card.classList.toggle('border-studio-amber', isMatch);
+          card.classList.toggle('bg-[#25211a]', isMatch);
+          card.classList.toggle('border-studio-border', !isMatch);
+          card.classList.toggle('bg-[#16161a]', !isMatch);
+        });
+        return;
+      }
+
+      // 10. Закрытие мобильной панели аккорда
+      if (e.target.closest('#closeMobileDrawerBtn')) {
+        state.mobileDrawerOpen = false;
+        updateMobileDrawer();
+        return;
+      }
+
+      // 11. Переключатель режима отображения аккордов (Подробно / Только буквы)
+      const modeBtn = e.target.closest('[data-chord-mode]');
+      if (modeBtn) {
+        state.chordDisplayMode = modeBtn.dataset.chordMode;
+        renderApp();
+        return;
+      }
+
+      // 12. Метроном: Старт / Стоп и пресеты темпа (50%, 75%, 100%)
+      if (e.target.closest('#metroToggleBtn')) {
+        if (state.metroRunning) {
+          stopMetronome();
+        } else {
+          const song = SONGS.find(s => s.id === state.selectedSongId);
+          startMetronome(song ? song.beatsPerBar : 4);
+        }
+        return;
+      }
+      const bpmPctBtn = e.target.closest('[data-bpm-pct]');
+      if (bpmPctBtn) {
+        const song = SONGS.find(s => s.id === state.selectedSongId);
+        if (song) {
+          const pct = parseFloat(bpmPctBtn.dataset.bpmPct);
+          state.metroBpm = Math.max(35, Math.round(song.bpm * pct));
+          const slider = document.getElementById('metroBpmSlider');
+          const lbl = document.getElementById('metroBpmLabel');
+          if (slider) slider.value = state.metroBpm;
+          if (lbl) lbl.textContent = `${state.metroBpm} BPM`;
+          if (state.metroRunning) startMetronome(song.beatsPerBar);
+          showToast(`Темп метронома: ${state.metroBpm} BPM (${Math.round(pct * 100)}%)`);
+        }
+        return;
+      }
+
+      // 13. Автопрокрутка: Старт / Стоп
+      if (e.target.closest('#autoScrollBtn')) {
+        if (state.autoScrollRunning) stopAutoScroll();
+        else startAutoScroll();
+        return;
+      }
+
+      // 14. Словарь аккордов: фильтры и выбор аккорда
+      const dictFilterBtn = e.target.closest('[data-dict-filter]');
+      if (dictFilterBtn) {
+        state.dictFilter = dictFilterBtn.dataset.dictFilter;
+        renderApp();
+        return;
+      }
+      const dictSelectBtn = e.target.closest('[data-dict-select]');
+      if (dictSelectBtn) {
+        const cid = dictSelectBtn.dataset.dictSelect;
+        state.dictSelectedChordId = cid;
+        AudioEngine.playChord(cid, 'strum');
+        renderApp();
+        return;
+      }
+
+      // 15. Тренажёр: выбор режима, ответ на вопрос, следующий вопрос
+      const quizModeBtn = e.target.closest('[data-quiz-mode]');
+      if (quizModeBtn) {
+        state.quizMode = quizModeBtn.dataset.quizMode;
+        generateQuizQuestion();
+        renderApp();
+        return;
+      }
+      const quizAnswerBtn = e.target.closest('[data-quiz-answer]');
+      if (quizAnswerBtn && state.quizAnsweredId === null) {
+        const pickedId = quizAnswerBtn.dataset.quizAnswer;
+        state.quizAnsweredId = pickedId;
+        state.quizTotalAnswered++;
+        if (pickedId === state.quizQuestion.target.id) {
+          state.quizTotalCorrect++;
+          state.quizStreak++;
+          if (state.quizStreak > state.quizBestStreak) {
+            state.quizBestStreak = state.quizStreak;
+            saveBestStreak(state.quizBestStreak);
+          }
+        } else {
+          state.quizStreak = 0;
+        }
+        // Проигрываем звучание загаданного аккорда
+        AudioEngine.playChord(state.quizQuestion.target.id, 'strum');
+        renderApp();
+        return;
+      }
+      if (e.target.closest('#nextQuizBtn')) {
+        generateQuizQuestion();
+        renderApp();
+        return;
+      }
+    });
+
+    // Первичная инициализация приложения после загрузки окна
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
